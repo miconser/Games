@@ -338,11 +338,11 @@ function update(dt){
   else if(pr.t==='water'){
    pr.vy+=GRAV*dt;pr.x+=pr.vx*dt;const prevW=pr.y;pr.y+=pr.vy*dt;
    for(const p of plats)if(pr.x>p[0]&&pr.x<p[0]+p[2]&&prevW+pr.h<=p[1]+0.5&&pr.y+pr.h>=p[1]){
-    proj.push({t:'flame',x:pr.x,y:p[1],t:2,w:28,h:12});del=true;break;
+    proj.push({t:'flame',x:pr.x,y:p[1],life:2,w:28,h:12});del=true;break;
    }
    if(pr.y>VH+40)del=true;
   }
-  else if(pr.t==='flame'){pr.t-=dt;if(pr.t<=0)del=true;}
+  else if(pr.t==='flame'){pr.life-=dt;if(pr.life<=0)del=true;}
   else if(pr.t==='head'){
    if(pr.st==='fly'||pr.st==='drop'){
     if(pr.noHit>0)pr.noHit-=dt;
