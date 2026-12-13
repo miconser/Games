@@ -28,26 +28,26 @@ const clueDefs=[
 const clownDefs=[[1500,180],[2200,140],[3000,200],[3800,160],[4600,120],[5400,190],[6200,150],[6900,210]];
 const pufferDefs=[[1000,220],[2000,100],[3300,240],[4300,90],[5100,210],[6500,120]];
 const swordDefs=[[1200,150],[2800,80],[4000,180],[5200,70],[6400,160]];
-const starDefs=[[900,290],[1600,290],[2500,290],[3200,290],[4100,290],[4900,290],[5700,290],[6300,290],[7000,290]];
+const starDefs=[[900,290],[1600,290],[2500,290],[3200,290],[4100,290],[4900,290],[5700,290],[6300,290],[7000,290],[7150,300],[7300,300]].map(s=>({x:s[0],y:s[1],got:false}));
 const coralDefs=[];
 for(let x=100;x<LEVW;x+=90+Math.random()*160)coralDefs.push({x:x,h:14+Math.random()*20,k:Math.floor(Math.random()*3)});
 const weedDefs=[];
 for(let x=180;x<LEVW;x+=60+Math.random()*120)weedDefs.push({x:x,h:20+Math.random()*26,ph:Math.random()*6});
 
-let P,fish,projs,chests,msg,ambBub,state,diamonds,cam,T=0,shake=0,finalChest=null;
+let P,fish,projs,chests,msg,ambBub,state,diamonds,cam,T=0,shake=0,finalChest=null,uniT=20,starT=8;
 const input={left:0,right:0,up:0,down:0,whip:0},keys={},pts=new Map();
 const btns={};
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
 function reset(){
- P={x:60,y:160,w:16,h:24,vx:0,vy:0,dir:1,hp:3,inv:0,hasMap:false,ammo:3,ah:0,ph:0};
+ P={x:60,y:160,w:16,h:24,vx:0,vy:0,dir:1,hp:3,inv:0,hasMap:false,ammo:3,ah:0,ph:0,mag1:false,mag2:false,mag3:false,shieldUp:false,shieldCd:0};
  fish=clownDefs.map(c=>({t:'clown',x:c[0],y:c[1],hx:c[0],hy:c[1],ph:Math.random()*6,cd:2+Math.random()*3,vx:20,vy:0}))
   .concat(pufferDefs.map(c=>({t:'puff',x:c[0],y:c[1],hx:c[0],hy:c[1],ph:Math.random()*6,puff:0,pt:2+Math.random()*4})))
   .concat(swordDefs.map(c=>({t:'sword',x:c[0],y:c[1],x0:c[0]-300,x1:c[0]+300,vx:Math.random()<0.5?-190:190})))
-  .concat([{t:'dragon',x:DRAGON_X,y:190,w:56,h:40,hp:12,maxhp:12,active:false,dead:false,mode:'hover',cd:2.5,dashT:0,tx:0,ty:0,flash:0,dir:-1,seg:[]}]);
+  .concat([{t:'dragon',x:DRAGON_X,y:190,w:80,h:58,hp:16,maxhp:16,active:false,dead:false,mode:'hover',cd:2.5,dashT:0,tx:0,ty:0,flash:0,dir:-1,seg:[]}]);
  chests=chestDefs.map(c=>({x:c[0],y:c[1],got:false,map:false}))
   .concat([{x:MAP_X,y:318,got:false,map:true}]);
- projs=[];msg={t:'',time:0};diamonds=0;cam=0;state='play';shake=0;
+ projs=[];msg={t:'',time:0};diamonds=0;cam=0;state='play';shake=0;uniT=20;starT=6;
  ambBub=[];
  for(let i=0;i<40;i++)ambBub.push({x:Math.random()*LEVW,y:Math.random()*VH,r:1+Math.random()*2.5,s:12+Math.random()*24});
  for(const g of gems)g.got=false;
@@ -84,6 +84,7 @@ addEventListener('keyup',e=>keys[e.code]=0);
 
 function say(t){msg.t=t;msg.time=2.8;}
 function hurtPlayer(fromX){
+ if(P.shieldUp){P.shieldUp=false;P.shieldCd=8;P.inv=0.8;say('La burbuja magica te ha protegido!');return;}
  P.hp--;P.inv=1.4;shake=Math.max(shake,0.35);
  P.vx+=(P.x<fromX?-1:1)*90;P.vy-=60;
  if(P.hp<=0)state='dead';
@@ -94,7 +95,7 @@ function update(dt){
  const s=Math.min(W/640,H/360),vw=W/s;
  if(msg.time>0)msg.time-=dt;
  let mx=(input.right?1:0)-(input.left?1:0);
- P.vx=mx*145;if(mx)P.dir=mx;
+ P.vx=mx*(P.mag2?195:145);if(mx)P.dir=mx;
  const tv=(input.down?1:0)*135-(input.up?1:0)*135;
  P.vy+=(tv-P.vy)*Math.min(1,dt*6);
  P.x=Math.max(0,Math.min(LEVW-P.w,P.x+P.vx*dt));
@@ -144,6 +145,12 @@ function update(dt){
    e.x+=e.vx*dt;
    if(e.x<e.x0){e.x=e.x0;e.vx=Math.abs(e.vx);}
    if(e.x>e.x1){e.x=e.x1;e.vx=-Math.abs(e.vx);}
+  }else if(e.t==='uni'){
+   e.x+=e.vx*dt;e.ph+=dt*8;
+   e.y+=Math.sin(T*3)*10*dt;
+   e.dropT-=dt;
+   if(e.dropT<=0){projs.push({t:'ugem',x:e.x,y:e.y+10,w:10,h:10,vx:(Math.random()-0.5)*20,vy:55,life:9,ph:0,src:'u'});e.dropT=0.45;}
+   if(e.x<cam-90||e.x>cam+vw+90)e.gone=true;
   }else if(e.t==='dragon'){
    if(e.flash>0)e.flash-=dt;
    if(!e.active){
@@ -181,6 +188,7 @@ function update(dt){
    if(P.inv<=0&&hit(P,e))hurtPlayer(e.x);
   }
  }
+ fish=fish.filter(e=>!e.gone);
  for(let i=projs.length-1;i>=0;i--){
   const pr=projs[i];let del=false;
   if(pr.t==='star'){
@@ -195,7 +203,13 @@ function update(dt){
   }else if(pr.t==='lava'){
    pr.life-=dt;pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.vy-=14*dt;pr.ph+=dt*8;
    if(pr.life<=0||pr.y<10)del=true;
+   if(P.mag3&&Math.abs(pr.x-(P.x+8))<70&&Math.abs(pr.y-(P.y+12))<70)del=true;
    if(!del&&P.inv<=0&&hit(pr,P)){hurtPlayer(pr.x);del=true;}
+  }else if(pr.t==='ugem'){
+   pr.life-=dt;pr.x+=pr.vx*dt+Math.sin(pr.ph)*15*dt;pr.ph+=dt*4;pr.y+=pr.vy*dt;
+   if(pr.y>=FLOOR-10){pr.y=FLOOR-10;pr.vy=0;}
+   if(pr.life<=0)del=true;
+   if(!del&&hit(pr,P)){diamonds+=2000;del=true;}
   }else if(pr.t==='dbub'){
    pr.life-=dt;pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.ph+=dt*6;
    if(pr.life<=0||pr.y<8)del=true;
@@ -210,6 +224,23 @@ function update(dt){
   else if(msg.time<=0)say('El dragon guarda el cofre. Derrotalo antes!');
  }
  for(const b of ambBub){b.y-=b.s*dt;if(b.y<-8){b.y=VH+8;b.x=Math.random()*LEVW;}}
+ if(!P.mag1&&diamonds>=5000){P.mag1=true;say('MAGIA NUEVA: Burbuja protectora!');}
+ if(!P.mag2&&diamonds>=15000){P.mag2=true;say('MAGIA NUEVA: Aleta veloz!');}
+ if(!P.mag3&&diamonds>=30000){P.mag3=true;say('MAGIA NUEVA: Canto de sirena!');}
+ if(P.mag1&&!P.shieldUp){P.shieldCd-=dt;if(P.shieldCd<=0){P.shieldUp=true;P.shieldCd=8;}}
+ uniT-=dt;
+ if(uniT<=0){
+  const fromLeft=Math.random()<0.5;
+  fish.push({t:'uni',x:fromLeft?cam-60:cam+vw+60,y:40+Math.random()*40,vx:(fromLeft?1:-1)*(110+Math.random()*40),dropT:0.3,ph:0,gone:false});
+  say('Un unicornio marino pasa galopando!');
+  uniT=22+Math.random()*16;
+ }
+ starT-=dt;
+ if(starT<=0){
+  const inArena=starDefs.filter(st=>!st.got&&st.x>6900).length;
+  if(inArena<4)starDefs.push({x:7050+Math.random()*450,y:FLOOR-12,got:false});
+  starT=8;
+ }
  cam=Math.max(0,Math.min(LEVW-vw,P.x-vw/2));
 }
 
@@ -318,15 +349,31 @@ function draw(){
    ctx.fillStyle='#5a7aa8';ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(-10,-6);ctx.lineTo(-12,0);ctx.lineTo(-10,6);ctx.closePath();ctx.fill();
    ctx.fillStyle='#222';ctx.beginPath();ctx.arc(3,-1,1.1,0,7);ctx.fill();
    ctx.restore();
+  }else if(e.t==='uni'){
+   ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.vx>0?1:-1,1);
+   ctx.fillStyle='#f4f0ff';
+   ctx.beginPath();ctx.ellipse(0,4,16,8,0,0,7);ctx.fill();
+   ctx.beginPath();ctx.ellipse(12,-4,7,5.5,-0.3,0,7);ctx.fill();
+   const lg=Math.sin(e.ph)*2;
+   ctx.fillRect(-4,8,3,8+lg*0.5);ctx.fillRect(6,8,3,8-lg*0.5);
+   ctx.strokeStyle='#ff8ac8';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(10,-8);ctx.quadraticCurveTo(4,-13,-2,-9);ctx.stroke();
+   ctx.strokeStyle='#7ae8ff';ctx.beginPath();ctx.moveTo(8,-9);ctx.quadraticCurveTo(2,-14,-4,-10);ctx.stroke();
+   ctx.strokeStyle='#ffd24a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(16,-8);ctx.lineTo(23,-17);ctx.stroke();
+   ctx.fillStyle='#222';ctx.beginPath();ctx.arc(14,-5,1.1,0,7);ctx.fill();
+   ctx.fillStyle='#ff8ac8';ctx.beginPath();ctx.moveTo(-14,2);ctx.lineTo(-21,-2);ctx.lineTo(-19,5);ctx.closePath();ctx.fill();
+   ctx.restore();
+   ctx.fillStyle='rgba(255,220,120,0.85)';
+   for(let i=0;i<3;i++)ctx.fillRect(e.x-22+((T*30+i*11)%40),e.y-6+Math.sin(T*4+i*2)*8,2,2);
   }else if(e.t==='dragon'){
    if(e.dead)continue;
    const fl=e.flash>0;
    for(let i=e.seg.length-1;i>=0;i--){
-    const sg=e.seg[i],r=9-i*0.6;
+    const sg=e.seg[i],r=13-i*0.9;
     ctx.fillStyle=fl?'#fff':(i%2?'#1e6e5e':'#2e8b7a');
-    ctx.beginPath();ctx.arc(sg.x,sg.y+Math.sin(T*6+i)*3,Math.max(3,r),0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(sg.x,sg.y+Math.sin(T*6+i)*3,Math.max(4,r),0,7);ctx.fill();
    }
    ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.dir>0?1:-1,1);
+   ctx.scale(1.5,1.5);
    ctx.fillStyle=fl?'#fff':'#2e8b7a';
    ctx.beginPath();ctx.ellipse(4,6,20,14,0,0,7);ctx.fill();
    ctx.fillStyle=fl?'#fff':'#3aa88a';
@@ -374,6 +421,10 @@ function draw(){
    ctx.strokeStyle='rgba(255,255,255,0.35)';ctx.lineWidth=1;
    ctx.beginPath();ctx.arc(P.x+8,P.y+10,13,0,7);ctx.stroke();
   }
+  if(P.shieldUp){
+   ctx.strokeStyle='rgba(120,230,255,0.85)';ctx.lineWidth=2.5;
+   ctx.beginPath();ctx.arc(P.x+8,P.y+10,17+Math.sin(T*5)*1.5,0,7);ctx.stroke();
+  }
  }
  for(const pr of projs){
   if(pr.t==='star'){
@@ -383,9 +434,10 @@ function draw(){
    ctx.fillStyle='#ff5a1a';ctx.beginPath();ctx.arc(pr.x,pr.y,3.5,0,7);ctx.fill();
    ctx.fillStyle='#ffd24a';ctx.beginPath();ctx.arc(pr.x-1,pr.y-1,1.4,0,7);ctx.fill();
   }else if(pr.t==='dbub'){
-   ctx.strokeStyle='rgba(150,240,255,0.7)';ctx.lineWidth=1.5;
-   ctx.beginPath();ctx.arc(pr.x,pr.y,6+Math.sin(pr.ph)*1,0,7);ctx.stroke();
-   ctx.fillStyle='rgba(200,250,255,0.3)';ctx.beginPath();ctx.arc(pr.x,pr.y,5,0,7);ctx.fill();
+   const fl2=0.7+0.3*Math.sin(pr.ph*3);
+   ctx.fillStyle='rgba(130,40,200,'+fl2+')';ctx.beginPath();ctx.arc(pr.x,pr.y,7+Math.sin(pr.ph)*1.5,0,7);ctx.fill();
+   ctx.fillStyle='rgba(200,110,255,'+fl2+')';ctx.beginPath();ctx.arc(pr.x,pr.y,4.5,0,7);ctx.fill();
+   ctx.fillStyle='#f2d8ff';ctx.beginPath();ctx.arc(pr.x-1.5,pr.y-1.5,1.8,0,7);ctx.fill();
   }
  }
  ctx.restore();
@@ -395,6 +447,8 @@ function draw(){
  ctx.fillStyle='#fff';ctx.fillText('×'+P.ammo,38,49);
  drawGem(24,66,1.4);
  ctx.fillStyle='#7ae8ff';ctx.fillText('×'+diamonds,38,71);
+ const magCols=[P.mag1?'#7ae8ff':'rgba(255,255,255,0.15)',P.mag2?'#7affa0':'rgba(255,255,255,0.15)',P.mag3?'#ff9ae0':'rgba(255,255,255,0.15)'];
+ for(let i=0;i<3;i++){ctx.fillStyle=magCols[i];ctx.beginPath();ctx.arc(20+i*16,88,5,0,7);ctx.fill();}
  if(P.hasMap){
   const dx=TREASURE_X-P.x;
   ctx.fillStyle='rgba(0,30,50,0.6)';ctx.fillRect(W/2-70,10,140,24);
