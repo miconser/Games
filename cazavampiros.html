@@ -633,6 +633,7 @@ function draw(){
  }
 }
 reset();state='start';
+if(location.search.indexOf('jefe')>=0){reset();startBoss();state='play';}
 resize();
 let last=performance.now();
 function loop(t){
