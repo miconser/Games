@@ -4,10 +4,107 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cazavampiros</title>
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;width:100%;height:100%}</style>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none}canvas{display:block;width:100%;height:100%}
+#cine{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;background:#efe4cd;font-family:Georgia,'Times New Roman',serif;color:#2b1f14;touch-action:none}
+#cineT{margin-top:2vh;font-weight:bold;font-size:clamp(20px,5.5vw,38px);letter-spacing:.12em;color:#8e1f1a}
+#cineArt{position:relative;flex:1;width:min(96vw,760px);margin:1vh 0}
+#cineArt svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}
+#cineArt svg.on{opacity:1}
+#cineTxt{min-height:9vh;font-size:clamp(15px,4.2vw,26px);text-align:center;padding:0 5vw;font-weight:bold;line-height:1.25}
+#cineH{margin-bottom:2.5vh;font-size:clamp(11px,3vw,16px);opacity:.6;font-style:italic}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="cine">
+ <div id="cineT">CAZAVAMPIROS</div>
+ <div id="cineArt">
+  <svg id="sl0" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet">
+   <rect width="400" height="230" fill="#efe4cd"/>
+   <g fill="none" stroke="#2b1f14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="282" cy="74" r="50"/>
+    <circle cx="284" cy="72" r="50" stroke-width="1.5" opacity=".55"/>
+    <path d="M254 52 q7 -7 13 -3 M306 96 q8 5 15 1 M262 92 q6 6 13 3 M316 60 q5 -7 12 -6" stroke-width="1.8" opacity=".8"/>
+   </g>
+   <g fill="#241a10" stroke="#241a10" stroke-width="3" stroke-linejoin="round">
+    <path d="M148 88 L104 60 q-18 -9 -38 2 q7 13 2 24 q16 -3 25 9 L122 100 Z"/>
+    <path d="M198 88 L242 58 q18 -9 37 3 q-7 13 -2 24 q-16 -3 -25 9 L224 100 Z"/>
+    <ellipse cx="173" cy="94" rx="17" ry="23"/>
+    <path d="M164 75 l-5 -17 10 10 Z M182 75 l5 -17 -10 10 Z"/>
+   </g>
+   <circle cx="166" cy="85" r="3.6" fill="#a32014"/>
+   <circle cx="180" cy="85" r="3.6" fill="#a32014"/>
+   <path d="M167 94 l6 7 6 -7" fill="none" stroke="#efe4cd" stroke-width="2.2" stroke-linecap="round"/>
+   <g fill="none" stroke="#2b1f14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 212 v-36 l26 -19 26 19 v36"/>
+    <path d="M15 175 l31 -22 31 22"/>
+    <path d="M98 212 v-28 l22 -16 22 16 v28"/>
+    <path d="M94 183 l26 -19 26 19"/>
+    <path d="M330 212 v-32 l24 -18 24 18 v32"/>
+    <path d="M326 178 l28 -21 28 21"/>
+    <path d="M58 152 q7 -10 -2 -16 q-8 -7 0 -15" stroke-width="2"/>
+    <path d="M344 156 q7 -9 -2 -15 q-8 -6 0 -14" stroke-width="2"/>
+    <path d="M8 213 q70 5 140 0 q90 -5 244 0" stroke-width="3.5"/>
+   </g>
+   <path d="M36 194 h9 v11 h-9 z M55 194 h9 v11 h-9 z" fill="#2b1f14"/>
+   <path d="M108 198 h8 v9 h-8 z" fill="#2b1f14"/>
+   <path d="M344 196 h9 v11 h-9 z" fill="#2b1f14"/>
+  </svg>
+  <svg id="sl1" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet">
+   <rect width="400" height="230" fill="#efe4cd"/>
+   <g fill="none" stroke="#2b1f14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M250 212 q22 -52 58 -76 q42 -28 92 -32" opacity=".9"/>
+    <path d="M312 118 v-34 h34 v34"/>
+    <path d="M308 84 h6 v-9 h6 v9 h6 v-9 h6 v9 h6 v-9 h6 v9" stroke-width="2.6"/>
+    <path d="M322 106 h14 v12 h-14 z" fill="#2b1f14" stroke="none"/>
+    <path d="M326 84 q-2 -10 8 -12" stroke-width="2"/>
+    <path d="M30 212 v-40 l30 -22 30 22 v40"/>
+    <path d="M24 168 l36 -26 36 26"/>
+    <path d="M46 190 h10 v13 h-10 z" fill="#2b1f14" stroke="none"/>
+    <path d="M46 130 q10 -14 4 -28 q16 8 12 26 q12 -8 8 -24 q16 14 8 34 q-12 14 -32 8 z" fill="#c0392b" stroke-width="2.4"/>
+    <path d="M78 136 q8 -12 3 -22 q12 7 9 20 q8 -6 6 -16 q10 12 4 26" stroke-width="2.4"/>
+    <path d="M60 108 q8 -12 0 -20 q-8 -9 2 -18" stroke-width="2"/>
+    <path d="M88 116 q6 -10 0 -16" stroke-width="2"/>
+   </g>
+   <g fill="#241a10" stroke="#241a10" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M196 52 L178 40 q-9 -5 -19 1 q4 7 1 12 q8 -1 12 5 L182 56 Z"/>
+    <path d="M222 52 L240 39 q9 -5 18 2 q-4 7 -1 12 q-8 -1 -12 5 L236 56 Z"/>
+    <ellipse cx="209" cy="55" rx="9" ry="12"/>
+    <path d="M204 45 l-3 -9 6 5 Z M214 45 l3 -9 -6 5 Z"/>
+   </g>
+   <circle cx="205" cy="52" r="2" fill="#a32014"/>
+   <circle cx="213" cy="52" r="2" fill="#a32014"/>
+   <g stroke="#2b1f14" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7">
+    <path d="M172 44 l-14 -6 M172 52 l-16 0 M172 60 l-14 6"/>
+   </g>
+   <path d="M10 213 q90 5 180 0 q100 -5 200 0" stroke="#2b1f14" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  </svg>
+  <svg id="sl2" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid meet">
+   <rect width="400" height="230" fill="#efe4cd"/>
+   <g fill="none" stroke="#2b1f14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M232 212 v-104 h150 v104"/>
+    <path d="M228 108 h6 v-10 h7 v10 h7 v-10 h7 v10 h7 v-10 h7 v10 h7 v-10 h7 v10 h7 v-10 h7 v10 h6" stroke-width="2.4"/>
+    <path d="M258 108 v-58 h44 v58"/>
+    <path d="M254 52 h8 v-12 h9 v12 h9 v-12 h9 v12 h9 v-12 h8 v12" stroke-width="2.6"/>
+    <path d="M312 108 v-46 h44 v46"/>
+    <path d="M308 64 h8 v-11 h9 v11 h9 v-11 h9 v11 h9 v-11 h8 v11" stroke-width="2.6"/>
+    <path d="M262 62 h12 v16 h-12 z M332 62 h12 v16 h-12 z" fill="#2b1f14" stroke="none"/>
+    <path d="M246 128 h11 v14 h-11 z M360 128 h11 v14 h-11 z" fill="#2b1f14" stroke="none"/>
+    <path d="M292 212 v-30 a16 16 0 0 1 32 0 v30 z" fill="#2b1f14" stroke="none"/>
+    <path d="M244 150 l14 8 M244 166 l14 8 M358 150 l-14 8 M358 166 l-14 8 M244 184 l14 8 M358 184 l-14 8" stroke-width="1.6" opacity=".6"/>
+    <path d="M96 212 v-14 M116 212 v-14" stroke-width="4"/>
+    <path d="M88 198 q16 -8 36 0 l-4 -34 q-14 -8 -28 0 z" stroke-width="3"/>
+    <path d="M92 164 q10 -10 28 0" stroke-width="3"/>
+    <circle cx="106" cy="150" r="11" stroke-width="3"/>
+    <path d="M84 150 q22 -8 44 0" stroke-width="3.5"/>
+    <path d="M98 140 h16 v-12 h-16 z" stroke-width="3"/>
+    <path d="M124 172 q26 4 40 -8 q10 -8 22 -6" stroke-width="2.6"/>
+    <path d="M136 208 l14 -2 m10 -1 l14 -1 m10 -1 l14 -1 m10 -1 l14 -1 m10 -1 l14 -1 m10 -1 l14 -1" stroke-width="3" opacity=".55"/>
+   </g>
+  </svg>
+ </div>
+ <div id="cineTxt"></div>
+ <div id="cineH">toca para continuar</div>
+</div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H,dpr;
@@ -159,11 +256,22 @@ function menuAdvance(){
  if(state==='intro'){introPage++;introT=0;if(introPage>2)state='start';return;}
  if(state==='start'||state==='dead'||state==='win'){initAudio();startMusic();reset();}
 }
+const cine=document.getElementById('cine'),sls=[document.getElementById('sl0'),document.getElementById('sl1'),document.getElementById('sl2')],cineTxt=document.getElementById('cineTxt');
+function syncCine(){
+ if(!cine||!cine.style||!sls[0]||!sls[0].classList)return;
+ const on=state==='intro';
+ cine.style.display=on?'flex':'none';
+ if(on){
+  for(let i=0;i<3;i++)sls[i].classList.toggle('on',i===introPage);
+  if(cineTxt)cineTxt.textContent=['DRÁCULA baja del cielo… y escupe fuego sobre la aldea','Destruye la aldea… y vuela a su castillo','Un cazador marcha al castillo. ¡VENGANZA!'][introPage]||'';
+ }
+}
+if(cine&&cine.addEventListener)cine.addEventListener('pointerdown',()=>{initAudio();if(state!=='play')menuAdvance();});
 function update(dt){
  if(shake>0)shake-=dt;
  if(ltn>0)ltn-=dt;else{lt=0.22;ltn=7+Math.random()*9;}
  if(lt>0)lt-=dt;
- if(state==='intro'){introT+=dt;if(introT>6.5)menuAdvance();}
+ if(state==='intro'){introT+=dt;if(introT>5.5)menuAdvance();}
  if(state!=='play')return;
  const s=Math.min(W/640,H/360),vw=W/s;
  let mx=(input.right?1:0)-(input.left?1:0);
@@ -925,147 +1033,7 @@ function draw(){
   ctx.fillStyle=state==='intro'?'rgba(0,0,0,0.94)':'rgba(0,0,0,0.65)';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
   const fs=Math.min(W,H)*0.08;
-  if(state==='intro'){
-   const it=introT;
-   const sky=ctx.createLinearGradient(0,0,0,H);
-   sky.addColorStop(0,'#161338');sky.addColorStop(0.5,'#54285e');sky.addColorStop(0.82,'#a03e3a');sky.addColorStop(1,'#d8703a');
-   ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-   for(let i=0;i<26;i++){const sx=(i*127+31)%W,sy=(i*61+17)%(H*0.38);ctx.fillStyle='rgba(255,255,255,'+(0.3+0.3*Math.sin(T*2+i))+')';ctx.fillRect(sx,sy,2,2);}
-   const mg=ctx.createRadialGradient(W*0.56,H*0.3,4,W*0.56,H*0.3,Math.min(W,H)*0.26);
-   mg.addColorStop(0,'rgba(255,230,180,0.85)');mg.addColorStop(0.5,'rgba(255,180,100,0.4)');mg.addColorStop(1,'rgba(255,140,80,0)');
-   ctx.fillStyle=mg;ctx.fillRect(0,0,W,H);
-   ctx.fillStyle='#ffcf92';ctx.beginPath();ctx.arc(W*0.56,H*0.3,Math.min(W,H)*0.145,0,7);ctx.fill();
-   ctx.fillStyle='#fff0cf';ctx.beginPath();ctx.arc(W*0.53,H*0.27,Math.min(W,H)*0.12,0,7);ctx.fill();
-   const glow=introPage===0?Math.max(0,Math.min(1,(it-2)/1.4)):(introPage===1?0.9:0.25);
-   const hs2=[0.05,0.19,0.33,0.47];
-   ctx.fillStyle='#0b0812';
-   ctx.fillRect(0,H*0.78,W,H*0.22);
-   for(let i=0;i<hs2.length;i++){
-    const hx=hs2[i]*W,hw=W*0.11,hh=H*0.16;
-    ctx.fillRect(hx,H*0.78-hh,hw,hh);
-    ctx.beginPath();ctx.moveTo(hx-hw*0.16,H*0.78-hh);ctx.lineTo(hx+hw/2,H*0.78-hh*1.55);ctx.lineTo(hx+hw*1.16,H*0.78-hh);ctx.closePath();ctx.fill();
-   }
-   if(introPage>=1){
-    ctx.fillStyle='#0b0812';
-    ctx.beginPath();ctx.moveTo(W*0.4,H*0.82);ctx.lineTo(W*0.78,H*0.16);ctx.lineTo(W*1.06,H*0.82);ctx.closePath();ctx.fill();
-    ctx.fillRect(W*0.63,H*0.11,W*0.3,H*0.28);
-    for(let c=0;c<7;c++)ctx.fillRect(W*(0.632+c*0.043),H*0.08,W*0.028,H*0.035);
-    ctx.fillRect(W*0.6,H*0.04,W*0.06,H*0.2);
-    ctx.fillRect(W*0.9,H*0.04,W*0.06,H*0.2);
-    ctx.beginPath();ctx.moveTo(W*0.59,H*0.06);ctx.lineTo(W*0.63,H*-0.04);ctx.lineTo(W*0.67,H*0.06);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(W*0.89,H*0.06);ctx.lineTo(W*0.93,H*-0.04);ctx.lineTo(W*0.97,H*0.06);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#ffca6a';
-    ctx.fillRect(W*0.7,H*0.17,W*0.02,H*0.035);ctx.fillRect(W*0.85,H*0.17,W*0.02,H*0.035);
-    ctx.fillRect(W*0.68,H*0.26,W*0.018,H*0.03);ctx.fillRect(W*0.87,H*0.26,W*0.018,H*0.03);
-    if(introPage===2){
-     const dg=ctx.createRadialGradient(W*0.78,H*0.74,4,W*0.78,H*0.74,Math.min(W,H)*0.3);
-     dg.addColorStop(0,'rgba(255,220,140,0.75)');dg.addColorStop(0.4,'rgba(255,170,80,0.3)');dg.addColorStop(1,'rgba(255,140,60,0)');
-     ctx.fillStyle=dg;ctx.fillRect(0,0,W,H);
-     ctx.fillStyle='rgba(255,215,130,0.35)';
-     ctx.beginPath();ctx.moveTo(W*0.745,H*0.8);ctx.lineTo(W*0.55,H*0.78);ctx.lineTo(W*0.55,H*0.86);ctx.lineTo(W*0.745,H*0.82);ctx.closePath();ctx.fill();
-    }
-    ctx.fillStyle=introPage===2?'#fff3cf':'#ffca6a';
-    ctx.beginPath();ctx.moveTo(W*0.745,H*0.8);ctx.lineTo(W*0.745,H*0.7);ctx.arc(W*0.78,H*0.7,W*0.035,Math.PI,0);ctx.lineTo(W*0.815,H*0.8);ctx.closePath();ctx.fill();
-   }
-   if(glow>0){
-    for(let i=0;i<hs2.length;i++){
-     const gx=(hs2[i]+0.055)*W;
-     const fg=ctx.createRadialGradient(gx,H*0.8,2,gx,H*0.8,Math.min(W,H)*(0.12+0.1*glow));
-     fg.addColorStop(0,'rgba(255,160,50,'+(0.8*glow)+')');fg.addColorStop(1,'rgba(255,90,30,0)');
-     ctx.fillStyle=fg;ctx.fillRect(0,0,W,H*0.9);
-     const fx=gx,fy=H*0.79,fh=H*(0.09+0.13*glow)*(0.8+0.3*Math.sin(T*9+i*2));
-     ctx.fillStyle='#ffb03a';
-     ctx.beginPath();ctx.moveTo(fx-W*0.032,fy);ctx.lineTo(fx,fy-fh);ctx.lineTo(fx+W*0.032,fy);ctx.closePath();ctx.fill();
-     ctx.fillStyle='#ffe08a';
-     ctx.beginPath();ctx.moveTo(fx-W*0.015,fy);ctx.lineTo(fx,fy-fh*0.62);ctx.lineTo(fx+W*0.015,fy);ctx.closePath();ctx.fill();
-    }
-    for(let i=0;i<12;i++){const ey=(it*70+i*53)%(H*0.5),ex=(i*173+40)%W;ctx.fillStyle='rgba(255,'+(140+(i*23)%80)+',60,'+(0.6*(1-ey/(H*0.5)))*glow+')';ctx.fillRect(ex,H*0.8-ey,3,3);}
-   }
-   if(introPage===0&&glow>0)for(let i=0;i<3;i++){
-    const vx=W*(0.1+0.12*i)+W*0.16*Math.max(0,it-2),vy=H*0.78;
-    if(vx>W+30)continue;
-    const lg=Math.sin(T*15+i)*W*0.009;
-    ctx.fillStyle='#08050e';
-    ctx.fillRect(vx,vy-H*0.05,W*0.013,H*0.04);
-    ctx.beginPath();ctx.arc(vx+W*0.0065,vy-H*0.062,W*0.008,0,7);ctx.fill();
-    ctx.fillRect(vx-lg,vy-H*0.014,W*0.009,H*0.014);ctx.fillRect(vx+lg,vy-H*0.014,W*0.009,H*0.014);
-   }
-   if(introPage<2){
-    let bx,by,bs;
-    if(introPage===0){const p=Math.min(1,it/2);bx=W*0.7-W*0.26*p;by=H*0.14+H*0.18*p;bs=Math.min(W,H)*0.09;}
-    else{const p=Math.min(1,it/5);bx=W*0.18+W*0.44*p;by=H*0.36-H*0.2*p;bs=Math.min(W,H)*0.09*(1-0.84*p);}
-    const fl=Math.sin(T*7);
-    if(introPage===0&&it>2&&it<3.6){
-     const mx2=bx-bs*0.9,my2=by+bs*0.7,tx2=W*0.24,ty2=H*0.72;
-     const jj=1+0.25*Math.sin(T*22);
-     ctx.fillStyle='rgba(255,150,40,0.9)';
-     ctx.beginPath();ctx.moveTo(mx2-bs*0.22,my2);ctx.lineTo(tx2-14*jj,ty2);ctx.lineTo(tx2+14*jj,ty2);ctx.closePath();ctx.fill();
-     ctx.fillStyle='rgba(255,230,140,0.95)';
-     ctx.beginPath();ctx.moveTo(mx2-bs*0.08,my2);ctx.lineTo(tx2-6*jj,ty2);ctx.lineTo(tx2+6*jj,ty2);ctx.closePath();ctx.fill();
-    }
-    ctx.fillStyle='#08040e';
-    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-bs*2.7,by-bs*0.6-fl*bs*0.9);ctx.lineTo(bx-bs*1.2,by+bs*0.2-fl*bs*0.25);ctx.lineTo(bx-bs*0.45,by+bs*0.6);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+bs*2.7,by-bs*0.6-fl*bs*0.9);ctx.lineTo(bx+bs*1.2,by+bs*0.2-fl*bs*0.25);ctx.lineTo(bx+bs*0.45,by+bs*0.6);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.ellipse(bx,by,bs*0.85,bs*1.15,0,0,7);ctx.fill();
-    ctx.beginPath();ctx.moveTo(bx-bs*0.42,by-bs*0.85);ctx.lineTo(bx-bs*0.24,by-bs*1.65);ctx.lineTo(bx-bs*0.03,by-bs*0.9);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(bx+bs*0.42,by-bs*0.85);ctx.lineTo(bx+bs*0.24,by-bs*1.65);ctx.lineTo(bx+bs*0.03,by-bs*0.9);ctx.closePath();ctx.fill();
-    ctx.shadowColor='#ff2030';ctx.shadowBlur=12;
-    ctx.fillStyle='#ff2a38';
-    ctx.fillRect(bx-bs*0.36,by-bs*0.22,bs*0.26,bs*0.2);ctx.fillRect(bx+bs*0.1,by-bs*0.22,bs*0.26,bs*0.2);
-    ctx.shadowBlur=0;
-    ctx.fillStyle='#f5f5fa';
-    ctx.beginPath();ctx.moveTo(bx-bs*0.2,by+bs*0.5);ctx.lineTo(bx-bs*0.1,by+bs*0.9);ctx.lineTo(bx-bs*0.01,by+bs*0.5);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(bx+bs*0.2,by+bs*0.5);ctx.lineTo(bx+bs*0.1,by+bs*0.9);ctx.lineTo(bx+bs*0.01,by+bs*0.5);ctx.closePath();ctx.fill();
-    if(introPage===1)for(let i=1;i<8;i++){const q=i/8;ctx.fillStyle='rgba(255,'+(130+(i*23)%80)+',50,'+(0.55-q*0.42)+')';ctx.beginPath();ctx.arc(bx-bs*2.6*q,by+bs*2.2*q,bs*(0.28-q*0.2),0,7);ctx.fill();}
-   }else{
-    const px=W*(0.16+0.2*Math.min(1,it/5)),bob=Math.sin(T*9)*H*0.006;
-    const phx=px,phy=H*0.86+bob;
-    ctx.fillStyle='#ffb03a';
-    ctx.fillRect(phx-W*0.022,phy-H*0.155,W*0.048,H*0.12);
-    ctx.beginPath();ctx.arc(phx,phy-H*0.17,W*0.019,0,7);ctx.fill();
-    ctx.fillStyle='#0a0710';
-    ctx.fillRect(phx-W*0.026,phy-H*0.16,W*0.052,H*0.12);
-    ctx.beginPath();ctx.arc(phx-W*0.004,phy-H*0.172,W*0.017,0,7);ctx.fill();
-    ctx.fillRect(phx-W*0.036,phy-H*0.205,W*0.064,H*0.012);
-    ctx.fillRect(phx-W*0.014,phy-H*0.23,W*0.028,H*0.026);
-    const lg2=Math.sin(T*10)*W*0.016;
-    ctx.fillRect(phx-W*0.02+lg2,phy-H*0.04,W*0.015,H*0.04);
-    ctx.fillRect(phx+W*0.005-lg2,phy-H*0.04,W*0.015,H*0.04);
-    ctx.fillStyle='#0a0710';
-    ctx.beginPath();ctx.moveTo(phx-W*0.026,phy-H*0.155);ctx.quadraticCurveTo(phx-W*0.06,phy-H*0.05,phx-W*0.05,phy+H*0.01);ctx.lineTo(phx-W*0.008,phy);ctx.lineTo(phx-W*0.004,phy-H*0.07);ctx.closePath();ctx.fill();
-   }
-   const fs2=Math.min(W,H)*0.075;
-   ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.fillStyle='rgba(225,40,50,'+(0.85+0.15*Math.sin(T*2.4))+')';
-   ctx.font='bold '+fs2*0.62+'px Georgia, serif';
-   ctx.shadowColor='#ff5040';ctx.shadowBlur=16;
-   ctx.fillText('C A Z A V A M P I R O S',W/2,H*0.07);
-   ctx.shadowBlur=0;
-   ctx.fillStyle='rgba(5,5,12,0.78)';ctx.fillRect(0,H*0.84,W,H*0.13);
-   ctx.font='bold '+fs2*0.4+'px Georgia, serif';
-   const f1=Math.max(0,Math.min(1,(it-0.4)/0.6)),f2=Math.max(0,Math.min(1,(it-1.6)/0.6));
-   if(introPage===0){
-    ctx.fillStyle='rgba(245,245,248,'+f1+')';
-    ctx.fillText('DRÁCULA baja del cielo…',W/2,H*0.885);
-    ctx.fillStyle='rgba(255,95,115,'+f2+')';
-    ctx.fillText('¡y escupe fuego sobre la aldea!',W/2,H*0.935);
-   }else if(introPage===1){
-    ctx.fillStyle='rgba(245,245,248,'+f1+')';
-    ctx.fillText('Destruye la aldea…',W/2,H*0.885);
-    ctx.fillStyle='rgba(255,95,115,'+f2+')';
-    ctx.fillText('y vuela a su castillo.',W/2,H*0.935);
-   }else{
-    ctx.fillStyle='rgba(245,245,248,'+f1+')';
-    ctx.fillText('Un cazador marcha al castillo…',W/2,H*0.885);
-    ctx.fillStyle='rgba(255,95,115,'+(f2*(0.8+0.2*Math.sin(T*5)))+')';
-    ctx.shadowColor='#ff2030';ctx.shadowBlur=16;
-    ctx.fillText('¡VENGANZA!',W/2,H*0.935);
-   }
-   ctx.shadowBlur=0;
-   ctx.font='bold '+fs2*0.22+'px Georgia, serif';
-   ctx.fillStyle='rgba(220,220,228,'+(0.45+0.4*Math.sin(T*4))+')';
-   ctx.fillText('toca para continuar',W/2,H*0.985);
-  }else if(state==='start'){  }else if(state==='start'){  }else if(state==='start'){  }else if(state==='start'){
+  if(state==='start'){  }else if(state==='start'){  }else if(state==='start'){  }else if(state==='start'){
    ctx.fillText('CAZAVAMPIROS',W/2,H*0.20);
    ctx.font='bold '+fs*0.5+'px monospace';
    ctx.fillText('◀ ▶ moverte · ▲ saltar · ✦ atacar',W/2,H*0.32);
@@ -1104,7 +1072,7 @@ resize();
 let last=performance.now();
 function loop(t){
  const dt=Math.min((t-last)/1000,0.04);last=t;T+=dt;
- readInput();update(dt);draw();
+ readInput();update(dt);draw();syncCine();
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
