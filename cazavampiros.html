@@ -527,10 +527,10 @@ function drawCage(x,withBat){
  if(withBat){
   const f=Math.sin(T*10)*3;
   ctx.fillStyle='#e8e8f4';
-  ctx.beginPath();ctx.moveTo(x,y+46+0);ctx.lineTo(x-7,y+43-f);ctx.lineTo(x-1,y+49);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(x,y+46);ctx.lineTo(x+7,y+43-f);ctx.lineTo(x+1,y+49);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#23232f';ctx.fillRect(x-2,y+44,4,4);
-  ctx.fillStyle='#ff2233';ctx.fillRect(x-1.5,y+44,1,1);ctx.fillRect(x+0.5,y+44,1,1);
+  ctx.beginPath();ctx.moveTo(x,46);ctx.lineTo(x-7,43-f);ctx.lineTo(x-1,49);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x,46);ctx.lineTo(x+7,43-f);ctx.lineTo(x+1,49);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#23232f';ctx.fillRect(x-2,44,4,4);
+  ctx.fillStyle='#ff2233';ctx.fillRect(x-1.5,44,1,1);ctx.fillRect(x+0.5,44,1,1);
  }
  ctx.strokeStyle='#6a6a80';
  ctx.beginPath();ctx.arc(x,38,12,Math.PI,0);ctx.stroke();
