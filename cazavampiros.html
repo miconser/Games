@@ -13,13 +13,14 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H,dpr;
 let LEVW=3200,VH=360,GRAV=1500;
 
-let plats=[
+const plats1=[
  [0,330,930,30],[1000,330,500,30],[1570,330,630,30],[2270,330,930,30],
  [380,274,90,8],[480,220,100,8],[790,274,80,8],
  [1050,274,80,8],[1150,220,110,8],
  [1690,274,90,8],[1800,220,100,8],[2040,274,70,8],
  [2440,274,90,8],[2550,220,100,8]
 ];
+let plats=plats1;
 const candleDefs=[
  [300,310,'coin'],[410,256,'coin'],[520,202,'elixir'],[700,310,'heart'],[815,256,'knife'],
  [1000,310,'axe'],[1070,256,'coin'],[1150,310,'coin'],[1210,202,'elixir'],[1450,310,'water'],
@@ -30,7 +31,7 @@ const candleDefs=[
 const zoms=[[220,480],[620,860],[1020,1260],[1300,1470],[1650,1950],[2000,2170],[2320,2620],[2700,3010],[3040,3180]];
 const bats=[[520,160],[940,140],[1300,130],[1650,150],[2100,140],[2350,150],[2700,140],[2950,140]];
 const door={x:3140,y:270,w:44,h:60};
-const arenaPlats=[[0,330,640,30],[90,272,120,8],[430,272,120,8],[150,60,340,8]];
+const arenaPlats=[[0,330,640,30],[110,272,80,8],[450,272,80,8],[150,60,340,8]];
 const arenaCandles=[[130,252,'heart'],[490,252,'heart']];
 
 let P,enemies,cand,items,proj,state,score,cam,T=0,stage=1,winT=0,shake=0,tzN=0;
@@ -39,6 +40,7 @@ const btns={};
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
 function reset(){
+ plats=plats1;
  P={x:40,y:308,w:14,h:22,vx:0,vy:0,dir:1,hp:3,inv:0,onG:false,atk:0,jh:0,wh:0,lastSafe:40,safePlat:plats[0],weapon:'whip',ammo:5,head:false};
  enemies=zoms.map(z=>({t:'z',x:(z[0]+z[1])/2,x0:z[0],x1:z[1],y:312,w:14,h:18,vx:26,dead:false,hasHead:true,thr:2+Math.random()*2,regrow:0,spit:1+Math.random()}))
   .concat(bats.map(b=>({t:'b',ax:b[0],ay:b[1],x:b[0],y:b[1],w:14,h:10,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2.5,resp:0,carry:null,dead:false})));
@@ -58,6 +60,10 @@ function startBoss(){
 }
 function shriek(b){
  b.scream=1;b.spd+=22;shake=1;
+ if(b.sh2){
+  const side=plats.filter(p=>p[3]<20&&p[1]>100&&p[1]<300);
+  if(side.length){const drop=side[Math.floor(Math.random()*side.length)];plats=plats.filter(p=>p!==drop);}
+ }
  const batCount=enemies.filter(x=>x.t==='b'&&!x.dead&&!x.sum).length;
  for(let i=0;i<5&&batCount+i<12;i++){
   const bx=60+i*110+Math.random()*40,by=70+Math.random()*50;
