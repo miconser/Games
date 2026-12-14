@@ -1285,6 +1285,7 @@ function draw(){
 }
 reset();introPage=0;introT=0;state='intro';
 if(location.search.indexOf('jefe')>=0){reset();startBoss();state='play';}
+else if(location.search.indexOf('cementerio')>=0){reset();startCemetery();state='play';}
 resize();
 let last=performance.now();
 function loop(t){
