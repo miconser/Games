@@ -3,123 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cazavampiros — Prueba pixel art TIC-80</title>
+<title>Cazavampiros — Pixel art TIC-80 (v2)</title>
 <style>
- body{background:#14101c;color:#e8e4d8;font-family:monospace;text-align:center;margin:0;padding:14px}
- h1{font-size:18px;color:#ff8c1a;margin:8px 0 2px}
- h2{font-size:15px;color:#c8bce0}
- .note{color:#9a92a8;font-size:12px;margin:4px 0}
- canvas{image-rendering:pixelated;max-width:100%;background:#000;border:2px solid #3a3641;border-radius:6px}
- button{font-family:monospace;font-size:15px;padding:9px 13px;margin:3px;background:#3a3641;color:#e8e4d8;border:1px solid #6e6a76;border-radius:6px}
- button.on{background:#ff8c1a;color:#1a1423;font-weight:bold;border-color:#ffd23f}
+ body{background:#14101c;color:#f4f4f4;font-family:monospace;text-align:center;margin:0;padding:14px}
+ h1{font-size:18px;color:#ef7d57;margin:8px 0 2px}
+ h2{font-size:15px;color:#94b0c2}
+ .note{color:#94b0c2;font-size:12px;margin:4px 0}
+ canvas{image-rendering:pixelated;max-width:100%;background:#1a1c2c;border:2px solid #333c57;border-radius:6px}
+ button{font-family:monospace;font-size:15px;padding:9px 13px;margin:3px;background:#333c57;color:#f4f4f4;border:1px solid #566c86;border-radius:6px}
+ button.on{background:#ef7d57;color:#1a1c2c;font-weight:bold;border-color:#ffcd75}
  .sec{margin:16px auto;max-width:560px}
  #pal{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
- .sw{width:52px;font-size:9px;color:#9a92a8}
- .sw div{height:26px;border-radius:4px;border:1px solid #0a0a14}
+ .sw{width:52px;font-size:9px;color:#94b0c2}
+ .sw div{height:26px;border-radius:4px;border:1px solid #1a1c2c}
 </style>
 </head>
 <body>
-<h1>🤠 Cazavampiros — prueba de estilo TIC-80</h1>
-<p class="note">Pixel art del protagonista inspirado en la portada · paleta de 16 colores · página de prueba, no es el juego</p>
+<h1>🤠 Cazavampiros — pixel art TIC-80 v2</h1>
+<p class="note">Basado en tu hoja de sprites (IMG-20261214) · paleta Sweetie-16 · página de prueba, no es el juego</p>
 
 <div class="sec">
  <canvas id="big" width="640" height="480"></canvas>
  <div>
   <button data-m="idle" class="on">Parado</button>
-  <button data-m="walk">Andar</button>
+  <button data-m="walk">Andar (4 frames)</button>
   <button data-m="whip">Latigazo</button>
   <button data-m="charge">Cargado 🔥</button>
  </div>
 </div>
 
 <div class="sec">
- <h2>Así se vería dentro de TIC-80</h2>
- <canvas id="scene" width="480" height="272"></canvas>
- <p class="note">Pantalla real de TIC-80: 240×136 píxeles estirados ×2 · mueve los personajillos con las animaciones incluidas</p>
+ <h2>El murciélago gigante</h2>
+ <canvas id="bat" width="448" height="336"></canvas>
+ <div>
+  <button data-b="flap" class="on">Aleteo</button>
+  <button data-b="dive">Picado</button>
+ </div>
+ <p class="note">32×24 píxeles, 3 fases de aleteo · es el Drácula de la versión TIC-80</p>
 </div>
 
 <div class="sec">
- <h2>La paleta completa (16 colores)</h2>
+ <h2>Así se vería dentro de TIC-80</h2>
+ <canvas id="scene" width="480" height="272"></canvas>
+ <p class="note">Pantalla real: 240×136 píxeles estirados ×2 · cazador andando y murciélago merodeando</p>
+</div>
+
+<div class="sec">
+ <h2>La paleta (16 colores)</h2>
  <div id="pal"></div>
- <p class="note">Todos los sprites y escenarios del juego TIC-80 usarían solo estos 16 colores</p>
 </div>
 
 <script>
 'use strict';
-// ---- Paleta única de 16 colores (estilo TIC-80, extraída de la portada) ----
+// ---- Sweetie-16 (la paleta de tu hoja de sprites) ----
 const PAL=[
- ['#1a1423','contorno'],
- ['#3a3641','gabardina oscura'],
- ['#565064','gabardina clara'],
- ['#7a4a28','cuero correa'],
- ['#a0683a','cinturon cuero'],
- ['#322630','botas'],
- ['#e8b890','piel'],
- ['#c08a60','piel sombra'],
- ['#c22b2e','rojo banda'],
- ['#aab2c0','cadena'],
- ['#ff8c1a','fuego naranja'],
- ['#ffd23f','fuego amarillo'],
- ['#e8544f','luna roja'],
- ['#4a3655','cielo purpura'],
- ['#6b4a6e','cielo claro'],
- ['#241a10','tierra']
+ ['#1a1c2c','contorno'],
+ ['#5d275d','purpura sombra'],
+ ['#b13e53','rojo / alas'],
+ ['#ef7d57','naranja fuego'],
+ ['#ffcd75','piel / llama'],
+ ['#a7f070','verde claro'],
+ ['#38b764','verde'],
+ ['#257179','verde oscuro'],
+ ['#29366f','azul oscuro'],
+ ['#3b5dc9','azul'],
+ ['#41a6f6','azul claro'],
+ ['#73eff7','cyan'],
+ ['#f4f4f4','blanco chispa'],
+ ['#94b0c2','gris claro'],
+ ['#566c86','gabardina'],
+ ['#333c57','gris oscuro']
 ];
-const C={};PAL.forEach((p,i)=>C['abcdefghijklmnopqrstuvwxyz'[i]]=p[0]);
-// letras: a contorno, b gabardina oscura, c gabardina clara, d cuero, e cinturon,
-// f botas, g piel, h piel sombra, i rojo, j cadena, k fuego naranja, l fuego amarillo,
-// m luna roja, n cielo oscuro, o cielo claro, p tierra
+const C={};PAL.forEach((p,i)=>C['abcdefghijklmnop'[i]]=p[0]);
+// a contorno, b purpura, c rojo, d naranja, e piel, f..m verdes/azules,
+// n blanco, o gris claro (cadena), p gabardina, q gris oscuro
+// -> usamos letras a..p en orden
+// a=contorno b=purpura c=rojo d=naranja e=piel f=verdeCl g=verde h=verdeOs
+// i=azulOs j=azul k=azulCl l=cyan m=blanco n=grisCl o=gabardina p=grisOs
+const OUT='a',PRP='b',RED='c',ORG='d',SKN='e',WHT='m',CHN='n',COAT='o',DRK='p',TRU='i';
+// dominio de dibujo del heroe: gabardina=o, contorno=a, cuero=d, piel=e, banda=c,
+// sombra=b, cadena=n, fuego=d, brillo=m, pantalon=i, botas=p
+// (los verdes/azules claros quedan para el escenario)
 
-// ---- Sprites 16x24 (poses con látigo: 32 de ancho) ----
+// ---- HERO 16x24 (poses con látigo: 32) ----
 const PAD16='                ';
-function row16(s){return s+PAD16;}
 const IDLE1=[
 '......aaaa......',
-'.....abbbba.....',
-'.....abiiba.....',
+'.....appppa.....',
+'.....apccpa.....',
 '..aaaaaaaaaaaa..',
-'.....ahhhha.....',
-'.....aggaga.....',
-'......ahha......',
-'.....abbbba.....',
-'....abbbbbba....',
-'....abdbdba.....',
-'....abdbdbag....',
-'....aeeeeeba....',
-'....abbbbbba....',
-'...abbbbbbba....',
-'...abbbbbbba....',
-'...abbbbbbba....',
-'...abbbbbbba....',
-'...abbbbbbba....',
-'...abbbbbbba....',
-'...abbbbbbba....',
-'.....ff..ff.....',
-'.....ff..ff.....',
-'.....ff..ff.....',
-'....fff..ffff...'
+'.....appppa.....',
+'.....aeeaea.....',
+'......aeea......',
+'.....appppa.....'.replace(/p/g,'o'),
+'....aooooooa....',
+'....aodoDoa.....'.replace(/D/g,'o'),
+'....aodoDoae....',
+'....adddddda....',
+'....aooooooa....',
+'...aoooooooa....',
+'...anooooooa....',
+'...aoooooooa....',
+'...aoooooooa....',
+'...aoooooooa....',
+'...aoooooooa....',
+'...aoooooooa....',
+'.....ii..ii.....',
+'.....ii..ii.....',
+'....ppp..pppp...',
+'....ppp..pppp...'
 ];
-// cadena colgando: mano en fila 10; cadena j colgando con vaiven
+// corregir: manos y detalles
+IDLE1[9]='....aodoadoa....';
+IDLE1[10]='....aodoadoae...';
+IDLE1[12]='....aooooooa....';
+IDLE1[14]='...anooooooa....'.replace('n','o');
+IDLE1[15]='...aoooooooa....';
+
 function withIdleChain(base,dx){
  const rows=base.slice();
- for(let y=11;y<=15;y++){const x=12+dx;rows[y]=rows[y].slice(0,x)+'j'+rows[y].slice(x+1);}
- const y=16,x=13-dx;rows[y]=rows[y].slice(0,x)+'j'+rows[y].slice(x+1);
+ for(let y=11;y<=15;y++){const x=12+dx;rows[y]=rows[y].slice(0,x)+CHN+rows[y].slice(x+1);}
+ const y=16,x=13-dx;rows[y]=rows[y].slice(0,x)+CHN+rows[y].slice(x+1);
  return rows;
 }
-const W1=IDLE1.map(r=>r); // base andar 1: piernas abiertas
-W1[20]='....ff....ff....';
-W1[21]='....ff....ff....';
-W1[22]='...fff....ffff..';
-W1[23]='...fff....ffff..';
-W1[17]='....abbbbbba....';
-W1[18]='....abbbbbba....';
-const W2=IDLE1.map(r=>r); // andar 2: piernas pasando
-W2[17]='...abbbbbbba....';
+function mkWalk(legsTop,legsBoot,coatShift,chainDx){
+ const rows=IDLE1.map(r=>r);
+ rows[19]=coatShift?'....aoooooooa..':'...aoooooooa...';
+ rows[20]=legsTop;rows[21]=legsTop;rows[22]=legsBoot;rows[23]=legsBoot;
+ if(coatShift){for(let y=13;y<=18;y++)rows[y]='....'+rows[y].slice(3,15);rows[19]='....aoooooooa..';}
+ return withIdleChain(rows,chainDx);
+}
+const W1=mkWalk('....ii....ii....','...ppp....pppp..',false,0);
+const W2=mkWalk('.....ii..ii.....','....ddd..pppp...'.replace(/d/g,'p'),false,1);
+const W3=mkWalk('....ii....ii....','...ppp....pppp..',true,0);
+const W4=mkWalk('.....ii..jj.....'.replace('j','i'),'....ppp..pppp...',false,0);
 
 function chainRow(base,y,segs){
  let r=base[y].slice(0,32);
  while(r.length<32)r+=' ';
- for(const s of segs)for(let x=s[0];x<=s[1];x++)r=r.slice(0,x)+'j'+r.slice(x+1);
+ for(const s of segs)for(let x=s[0];x<=s[1];x++)r=r.slice(0,x)+CHN+r.slice(x+1);
  return r;
 }
 function whipFrame(base,up,flames,alt){
@@ -128,26 +150,79 @@ function whipFrame(base,up,flames,alt){
   rows[10]=chainRow(rows,10,[[12,18]]);
   rows[9]=chainRow(rows,9,[[19,24]]);
   rows[8]=chainRow(rows,8,[[25,29]]);
-  rows[8]=rows[8].slice(0,30)+'k'+rows[8].slice(31);
+  rows[8]=rows[8].slice(0,30)+ORG+rows[8].slice(31);
  }else{
   rows[10]=chainRow(rows,10,[[12,20]]);
   rows[9]=chainRow(rows,9,[[21,24]]);
   rows[10]=chainRow(rows,10,[[25,28]]);
-  rows[9]=rows[9].slice(0,29)+'k'+rows[9].slice(30);
+  rows[9]=rows[9].slice(0,29)+ORG+rows[9].slice(30);
  }
  if(flames){
   const spots=alt?[[15,7],[20,11],[24,8]]:[[17,11],[22,7],[27,10]];
-  for(const s of spots)rows[s[1]]=rows[s[1]].slice(0,s[0])+'k'+rows[s[1]].slice(s[0]+1);
+  for(const s of spots)rows[s[1]]=rows[s[1]].slice(0,s[0])+ORG+rows[s[1]].slice(s[0]+1);
   const glow=alt?[[16,8],[23,10]]:[[19,9],[26,8]];
-  for(const s of glow)rows[s[1]]=rows[s[1]].slice(0,s[0])+'l'+rows[s[1]].slice(s[0]+1);
+  for(const s of glow)rows[s[1]]=rows[s[1]].slice(0,s[0])+WHT+rows[s[1]].slice(s[0]+1);
  }
  return rows;
 }
 const FR={
  idle:[withIdleChain(IDLE1,0),withIdleChain(IDLE1,1)],
- walk:[withIdleChain(W1,0),withIdleChain(W1,1)],
+ walk:[W1,W2,W3,W4],
  whip:[whipFrame(IDLE1,true,false,false),whipFrame(IDLE1,false,false,false)],
  charge:[whipFrame(IDLE1,true,true,false),whipFrame(IDLE1,false,true,true)]
+};
+
+// ---- MURCIELAGO 32x24 (3 fases de aleteo + picado) ----
+function buildBat(phase,dive){
+ const g=[];
+ for(let y=0;y<24;y++){let r='';for(let x=0;x<32;x++)r+=' ';g.push(r);}
+ const set=(x,y,ch)=>{if(x>=0&&x<32&&y>=0&&y<24){const r=g[y];g[y]=r.slice(0,x)+ch+r.slice(x+1);}};
+ // alas por columnas
+ for(let dx=1;dx<=14;dx++){
+  const t=dx/14;
+  let top,bot;
+  if(dive){
+   top=4+Math.round(t*3);
+   bot=top+2+(dx%6>3?2:0);
+  }else if(phase===0){
+   top=Math.round(7-t*7);
+   bot=top+3+Math.round(Math.sin(t*Math.PI)*3);
+  }else if(phase===1){
+   top=6;
+   bot=7+Math.round(Math.sin(t*Math.PI)*5)+(dx%5>2?3:0);
+  }else{
+   top=7+Math.round(t*4);
+   bot=top+4+(dx%5>2?3:0);
+  }
+  for(let y=top;y<=bot;y++){
+   set(16+dx,y,RED);set(15-dx,y,RED);
+  }
+  set(16+dx,top,'a');set(15-dx,top,'a');
+  if(dx%5===0){set(16+dx,top+1,'a');set(15-dx,top+1,'a');}
+ }
+ // cuerpo
+ const bodyY=[[8,2],[9,3],[10,4],[11,4],[12,4],[13,3],[14,2],[15,1]];
+ for(const s of bodyY)for(let x=16-s[1];x<=15+s[1];x++)set(x,s[0],DRK);
+ // cabeza y orejas
+ set(13,4,DRK);set(18,4,DRK);
+ set(13,3,'a');set(18,3,'a');set(14,5,DRK);set(17,5,DRK);
+ for(let x=14;x<=17;x++){set(x,6,DRK);set(x,7,DRK);}
+ // ojos grandes rojos con brillo
+ set(14,6,RED);set(13,6,RED);set(17,6,RED);set(18,6,RED);
+ set(14,5,'a');set(17,5,'a');
+ set(13,5,'a');set(18,5,'a');
+ set(14,7,WHT);set(17,7,WHT);
+ // boca y colmillos
+ for(let x=14;x<=17;x++)set(x,9,'a');
+ set(15,10,WHT);set(16,10,WHT);
+ // patas
+ set(14,16,'a');set(17,16,'a');
+ if(dive){for(let x=2;x<=11;x+=3)set(x,13+((x/3)|0)%2,CHN);}
+ return g;
+}
+const BAT={
+ flap:[buildBat(0,false),buildBat(1,false),buildBat(2,false),buildBat(1,false)],
+ dive:[buildBat(0,true),buildBat(1,true)]
 };
 
 // ---- dibujo ----
@@ -165,21 +240,36 @@ function drawSprite(ctx,frame,ox,oy,zoom,flip){
  }
 }
 
-// preview grande
+// preview grande heroe
 const big=document.getElementById('big').getContext('2d');
 let mode='idle',tick=0;
-document.querySelectorAll('button').forEach(b=>{
+document.querySelectorAll('button[data-m]').forEach(b=>{
  b.addEventListener('click',()=>{
   mode=b.dataset.m;
-  document.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('button[data-m]').forEach(x=>x.classList.toggle('on',x===b));
  });
 });
 setInterval(()=>{
  tick++;
  big.fillStyle='#14101c';big.fillRect(0,0,640,480);
- const fr=FR[mode][Math.floor(tick/8)%2];
- drawSprite(big,fr,mode==='idle'||mode==='walk'?160:0,0,20,false);
-},160);
+ const fr=FR[mode][Math.floor(tick/8)%FR[mode].length];
+ drawSprite(big,fr,(mode==='idle'||mode==='walk')?160:0,0,20,false);
+},150);
+
+// murcielago
+const batc=document.getElementById('bat').getContext('2d');
+let bmode='flap';
+document.querySelectorAll('button[data-b]').forEach(b=>{
+ b.addEventListener('click',()=>{
+  bmode=b.dataset.b;
+  document.querySelectorAll('button[data-b]').forEach(x=>x.classList.toggle('on',x===b));
+ });
+});
+setInterval(()=>{
+ const fr=BAT[bmode][Math.floor(tick/6)%BAT[bmode].length];
+ batc.fillStyle='#14101c';batc.fillRect(0,0,448,336);
+ drawSprite(batc,fr,0,0,14,false);
+},150);
 
 // escena TIC-80 240x136
 const sc=document.getElementById('scene').getContext('2d');
@@ -193,50 +283,51 @@ function pxCircle(cx,cy,r,col){
 }
 setInterval(()=>{
  t++;
- // cielo (3 bandas purpura)
- sc.fillStyle=C['n'];sc.fillRect(0,0,240,50);
- sc.fillStyle=C['o'];sc.fillRect(0,50,240,40);
- sc.fillStyle=C['n'];sc.fillRect(0,90,240,22);
- // luna roja con halo
- pxCircle(60,30,20,C['m']);
- pxCircle(60,30,16,'#ef6a62');
- pxCircle(54,26,4,C['m']);
+ // cielo
+ sc.fillStyle=C['a'];sc.fillRect(0,0,240,45);
+ sc.fillStyle=C['p'];sc.fillRect(0,45,240,45);
+ sc.fillStyle=C['b'];sc.fillRect(0,90,240,22);
+ // luna roja
+ pxCircle(60,30,20,C['c']);
+ pxCircle(60,30,17,'#d95763'.replace('#d95763',C['c']));
+ pxCircle(54,26,4,C['c']);
  // nubes
+ sc.fillStyle=C['p'];
+ sc.fillRect(95,16,55,5);sc.fillRect(105,12,35,4);
+ sc.fillRect(5,58,45,4);sc.fillRect(160,66,70,4);
+ // castillo
  sc.fillStyle=C['a'];
- sc.fillRect(90,18,60,6);sc.fillRect(100,14,40,5);
- sc.fillRect(10,60,50,5);sc.fillRect(150,70,70,5);
- // castillo silueta
- sc.fillStyle=C['a'];
- sc.fillRect(160,44,70,68);
- sc.fillRect(168,30,10,14);sc.fillRect(196,24,12,20);sc.fillRect(222,36,8,12);
- sc.beginPath();
- for(let i=0;i<12;i++){const wx=168+i*5.5;sc.fillRect(Math.floor(wx),28+Math.floor(Math.abs(5.5-((wx-168)%66)))*0,1,1);}
- sc.fillRect(170,26,6,6);sc.fillRect(198,20,8,6);sc.fillRect(224,32,5,5);
- // ventanas naranjas
- sc.fillStyle=C['k'];
- sc.fillRect(170,60,3,4);sc.fillRect(186,66,3,4);sc.fillRect(206,58,3,4);sc.fillRect(220,70,3,4);
- // rayo ocasional
+ sc.fillRect(165,44,68,68);
+ sc.fillRect(172,28,10,18);sc.fillRect(198,20,12,26);sc.fillRect(224,34,8,14);
+ sc.fillRect(174,24,6,6);sc.fillRect(200,16,8,6);sc.fillRect(225,30,5,5);
+ // ventanas
+ sc.fillStyle=C['d'];
+ sc.fillRect(174,60,3,4);sc.fillRect(188,68,3,4);sc.fillRect(206,56,3,4);sc.fillRect(220,70,3,4);
+ // rayo
  if(t%170<5){
-  sc.fillStyle=C['j'];
+  sc.fillStyle=C['n'];
   sc.fillRect(120,0,2,14);sc.fillRect(116,14,2,12);sc.fillRect(122,26,2,16);sc.fillRect(118,42,2,12);
  }
  // suelo
  sc.fillStyle=C['p'];sc.fillRect(0,112,240,24);
  sc.fillStyle=C['a'];
  for(let gx=0;gx<240;gx+=17)sc.fillRect(gx,113,3,1);
- // casas quemadas
- sc.fillStyle=C['b'];
+ // casas
+ sc.fillStyle=C['o'];
  sc.fillRect(20,96,26,16);sc.fillRect(200,98,22,14);
- sc.fillStyle=C['k'];
+ sc.fillStyle=C['d'];
  sc.fillRect(26,102,4,4);sc.fillRect(36,102,4,4);sc.fillRect(206,103,4,4);
- // personaje andando
+ // murcielago volador
+ const bp=Math.floor(t/8)%4;
+ drawSprite(sc,BAT.flap[bp],120+Math.round(Math.sin(t/20)*30),34+Math.round(Math.sin(t/10)*6),1,false);
+ // heroe andando
  if(t%2===0)px+=dir;
  if(px>200)dir=-1; if(px<20)dir=1;
- const fr=FR.walk[Math.floor(t/10)%2];
+ const fr=FR.walk[Math.floor(t/10)%4];
  drawSprite(sc,fr,px,88,1,dir<0);
- // particulas fuego
- sc.fillStyle=C['l'];
- sc.fillRect((t*3)%240,110-((t*5)%20),2,2);
+ // chispas
+ sc.fillStyle=C['m'];
+ sc.fillRect((t*3)%240,108-((t*5)%20),2,2);
 },50);
 
 // paleta
