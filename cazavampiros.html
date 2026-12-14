@@ -62,6 +62,8 @@ const cemBats=[[600,150],[2300,140]];
 const cemWolf=[[1150,0],[2050,0],[3100,0]];
 const cemCandles=[[430,254,'elixir'],[910,254,'knife'],[1530,254,'water'],[2390,254,'heart'],[2990,254,'axe'],[3570,254,'heart'],[120,310,'coin'],[2050,310,'coin'],[3700,310,'water']];
 const cemDoor={x:3960,y:270,w:44,h:60};
+const casBats=[[500,150],[1150,140],[1850,150],[2550,140],[3250,150]];
+const casZ=[[380,720],[980,1280],[1630,1980],[2230,2530],[2880,3180],[3480,3780]];
 const cemDecor={tombs:[[140,1],[350,2],[600,3],[700,1],[980,2],[1080,3],[1300,1],[1450,2],[1680,3],[1900,1],[2050,2],[2240,3],[2380,1],[2560,2],[2760,3],[2920,1],[3140,2],[3360,3],[3640,1],[3800,2]],
  maus:[[700,120],[1400,130],[2900,120],[3360,130]],trees:[[80,1],[210,0],[340,1],[560,0],[740,0],[1000,1],[1160,0],[1600,1],[1840,0],[2000,0],[2260,0],[2520,1],[2760,0],[3120,0],[3240,1],[3580,1],[3880,1],[4020,0]],bush:[[150,0],[300,0],[480,0],[640,0],[900,0],[1100,0],[1300,0],[1500,0],[1750,0],[1950,0],[2300,0],[2450,0],[2600,0],[2800,0],[3050,0],[3200,0],[3400,0],[3650,0],[3800,0],[3980,0]],hang:[[940,0],[2120,0],[3460,0]],fount:[[1250,0],[2960,0]],stat:[[460,0],[1560,0],[2680,0],[3620,0]]};
 
@@ -91,8 +93,16 @@ function startBoss(){
  items=[];proj=[];P.x=30;P.y=300;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;winT=0;
  shake=0;tzN=2;
 }
-function startCemetery(){
+function startCastle(){
  stage=2;LEVW=4100;plats=cemPlats;
+ enemies=casBats.map(b=>({t:'b',ax:b[0],ay:b[1],x:b[0],y:b[1],w:14,h:10,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2.5,resp:0,carry:null,dead:false}))
+  .concat(casZ.map(z=>({t:'z',x:(z[0]+z[1])/2,x0:z[0],x1:z[1],y:312,w:14,h:18,vx:26,dead:false,hasHead:true,thr:2+Math.random()*2,regrow:0,spit:1+Math.random()})));
+ cand=cemCandles.map(c=>({x:c[0],y:c[1],item:c[2],alive:true}));
+ items=[];proj=[];parts=[];
+ P.x=30;P.y=300;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;shake=0;winT=0;
+}
+function startCemeteryWalk(){
+ stage=4;LEVW=4100;plats=cemPlats;
  enemies=cemGz.map(g=>({t:'gz',x:g[0],x0:g[0],y:330,w:14,h:18,st:'buried',rise:0,hasHead:true,regrow:0,thr:2+Math.random()*2,resp:0,dead:false}))
   .concat(cemSk.map(sk=>({t:'sk',x:sk[0],x0:sk[0],y:306,w:14,h:24,st:'walk',rev:0,legT:0,dir:-1,vx:0,vy:0,flash:0,wcd:0,carry:null,dead:false})))
   .concat(cemOwls.map(o=>({t:'owl',x:o[0],x0:o[0],ay:o[1],y:o[1],w:16,h:12,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,cd:1.5+Math.random()*2,carry:null,dead:false,flash:0})))
@@ -103,7 +113,7 @@ function startCemetery(){
  P.x=30;P.y=300;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;shake=0;winT=0;
 }
 function startDeath(){
- stage=4;LEVW=640;plats=deathPlats;
+ stage=5;LEVW=640;plats=deathPlats;
  enemies=[{t:'death',x:320,y:130,w:36,h:56,hp:24,maxhp:24,dead:false,flash:0,wcd:0,cd:1.6,mode:'idle',alpha:1,phase2:false,phase3:false,bob:0,tp:0,scK:1,spdM:1,struck:false,scK2:false,mins:false}];
  proj=[];parts=[];cand=[];
  P.x=60;P.y=300;P.vy=0;P.hp=3;P.inv=1.5;P.ginv=0;P.lastSafe=60;P.safePlat=plats[0];cam=0;shake=0;
@@ -782,12 +792,13 @@ function update(dt){
    break;
   }
  }
- if(stage===1&&hit(P,door))startCemetery();
+ if(stage===1&&hit(P,door))startCastle();
  else if(stage===2&&hit(P,cemDoor))startBoss();
+ else if(stage===4&&hit(P,cemDoor))startDeath();
  if(winT>0){
   winT-=dt*(winT>2.5?0.5:1);
   if(winT<=0){
-   if(deathNext){deathNext=false;startDeath();}
+   if(deathNext){deathNext=false;startCemeteryWalk();}
    else{saveRecord(score,playT);stopMusic();sfx('win');state='win';}
   }
  }
@@ -921,6 +932,30 @@ function drawDraculaWatcher(x,y,w,h){
  ctx.fillStyle='#ff2233';
  ctx.fillRect(x+w*0.42+ox,y+h*0.23+oy,w*0.06,h*0.045);
  ctx.fillRect(x+w*0.53+ox,y+h*0.23+oy,w*0.06,h*0.045);
+}
+function drawCastleWalk(){
+ ctx.fillStyle='#1c1526';ctx.fillRect(-50,0,LEVW+100,VH);
+ ctx.fillStyle='#241c33';for(let px=-50;px<LEVW+50;px+=64)ctx.fillRect(px,0,2,VH);
+ const winXs=[150,700,1300,1930,2400,2960,3500];
+ for(const wx of winXs)drawWindow(wx,150);
+ for(const tx of[420,1060,1700,2660])drawTapestry(tx,124);
+ drawDraculaPortrait(250,170,52,64,1);drawDraculaPortrait(900,170,52,64,2);
+ drawDraculaPortrait(1560,175,52,64,3);drawDraculaPortrait(2100,170,52,64,4);drawDraculaPortrait(3750,170,52,64,5);
+ for(const chx of[500,1250,2050,2800,3600])drawChandelier(chx);
+ for(const sx of[640,990,1450,1780,2250,2870,3350])drawSconce(sx,190);
+ drawDraculaWatcher(3030,150,64,80);
+ if(lt>0){
+  const a=Math.min(1,lt*6);
+  ctx.fillStyle='rgba(180,190,255,'+(0.06*a)+')';ctx.fillRect(0,0,LEVW,VH);
+  for(const wx of winXs){
+   ctx.fillStyle='rgba(190,200,255,'+(0.32*a)+')';
+   ctx.fillRect(wx,150,46,100);ctx.fillRect(wx,130,46,24);
+   ctx.beginPath();ctx.arc(wx+23,152,20,Math.PI,0);ctx.fill();
+  }
+ }
+ ctx.fillStyle='#0c0c14';ctx.fillRect(cemDoor.x,cemDoor.y,cemDoor.w,cemDoor.h);
+ ctx.strokeStyle='#6a5a8a';ctx.lineWidth=2;ctx.strokeRect(cemDoor.x,cemDoor.y,cemDoor.w,cemDoor.h);
+ ctx.fillStyle='rgba(255,220,120,0.25)';ctx.fillRect(cemDoor.x+4,cemDoor.y+4,cemDoor.w-8,cemDoor.h-8);
 }
 function drawDeathScenery(){
  ctx.fillStyle='#2c2836';ctx.fillRect(400,210,220,120);
@@ -1064,16 +1099,16 @@ function draw(){
  ctx.setTransform(dpr,0,0,dpr,0,0);
  if(shake>0)ctx.translate((Math.random()-0.5)*shake*14,(Math.random()-0.5)*shake*14);
  const g=ctx.createLinearGradient(0,0,0,H);
- if(stage===2||stage===4){g.addColorStop(0,'#0c0c26');g.addColorStop(0.65,'#241838');g.addColorStop(1,'#421a24');}
+ if(stage===4||stage===5){g.addColorStop(0,'#0c0c26');g.addColorStop(0.65,'#241838');g.addColorStop(1,'#421a24');}
  else{g.addColorStop(0,'#0e0e22');g.addColorStop(1,'#26162c');}
  ctx.fillStyle=g;ctx.fillRect(-20,-20,W+40,H+40);
- if(stage===2||stage===4){
+ if(stage===4||stage===5){
   for(let i=0;i<26;i++){const sx=(i*127.3)%W,sy=(i*83.7)%(H*0.5),tw=0.4+0.6*Math.abs(Math.sin(T*1.5+i));
    ctx.fillStyle='rgba(220,225,255,'+(0.5*tw)+')';ctx.fillRect(sx,sy,2,2);}
  }
- ctx.fillStyle=(stage===2||stage===4)?'#ff2a38':'#e8e4d8';ctx.beginPath();ctx.arc(W*0.78,H*0.13,stage===4?34:26,0,7);ctx.fill();
- if(stage===2||stage===4){ctx.fillStyle='rgba(255,42,56,'+(0.16+0.06*Math.sin(T*2))+')';ctx.beginPath();ctx.arc(W*0.78,H*0.13,50,0,7);ctx.fill();}
- if(stage===2||stage===4){
+ ctx.fillStyle=(stage===4||stage===5)?'#ff2a38':'#e8e4d8';ctx.beginPath();ctx.arc(W*0.78,H*0.13,stage===5?34:26,0,7);ctx.fill();
+ if(stage===4||stage===5){ctx.fillStyle='rgba(255,42,56,'+(0.16+0.06*Math.sin(T*2))+')';ctx.beginPath();ctx.arc(W*0.78,H*0.13,50,0,7);ctx.fill();}
+ if(stage===4||stage===5){
   ctx.fillStyle='rgba(34,22,48,0.9)';
   for(let i=0;i<5;i++){
    const cw=130+((i*97)%90),clx=((((i*260-T*14-cam*0.12)%(W+340))+(W+340))%(W+340))-170,cly=26+((i*37)%(H*0.32));
@@ -1090,7 +1125,7 @@ function draw(){
   ctx.fillRect(x+18,170,8,12);ctx.fillRect(x+56,230,8,12);
  }
  ctx.restore();
- if(stage===2||stage===4){
+ if(stage===4||stage===5){
   ctx.save();ctx.scale(s,s);ctx.translate(-cam*0.35,yoff);
   ctx.fillStyle='#181126';ctx.fillRect(-100,262,2600,90);
   ctx.fillStyle='#1c1428';
@@ -1112,7 +1147,7 @@ function draw(){
   ctx.fillStyle='rgba(255,60,60,0.35)';ctx.fillRect(cx0+40,206,6,8);ctx.fillRect(cx0+104,206,6,8);
   ctx.restore();
  }
- const xoff=(stage===3||stage===4)?Math.max(0,(vw-LEVW)/2):0;
+ const xoff=(stage===3||stage===5)?Math.max(0,(vw-LEVW)/2):0;
  ctx.save();ctx.scale(s,s);ctx.translate(-cam+xoff,yoff);
  if(stage===3){
   ctx.fillStyle='#221830';ctx.fillRect(-800,0,2240,330);
@@ -1196,16 +1231,16 @@ function draw(){
    }
   }
  }
- if(stage===2)drawCemeteryScenery();else if(stage===4)drawDeathScenery();
+ if(stage===2)drawCastleWalk();else if(stage===4)drawCemeteryScenery();else if(stage===5)drawDeathScenery();
  for(const p of plats){
-  if((stage===2||stage===4)&&p[3]>=20){
+  if((stage===4||stage===5)&&p[3]>=20){
    ctx.fillStyle='#3a2f20';ctx.fillRect(p[0],p[1],p[2],p[3]);
    ctx.fillStyle='#6a5638';ctx.fillRect(p[0],p[1],p[2],3);
    ctx.fillStyle='#2c2418';for(let gg=0;gg<p[2];gg+=24)ctx.fillRect(p[0]+gg+((gg*7)%9),p[1]+7,3,3);
    continue;
   }
-  if((stage===2||stage===4)&&p[3]<20){
-   if(stage===4||p[1]<250){
+  if((stage===4||stage===5)&&p[3]<20){
+   if(stage===5||p[1]<250){
     ctx.fillStyle='#4a3018';ctx.fillRect(p[0],p[1],p[2],p[3]);
     ctx.fillStyle='#6a4a26';ctx.fillRect(p[0],p[1],p[2],3);
    }else{
@@ -1522,8 +1557,8 @@ function draw(){
   for(let i=0;i<3;i++)ctx.fillRect(P.x+2+((T*97+i*37)%12),P.y-4-((T*61+i*23)%8),2,2);
  }
  ctx.restore();
- if((stage===2||stage===4)&&lt>0){const la=Math.min(1,lt*5);ctx.fillStyle='rgba(200,210,255,'+(0.22*la)+')';ctx.fillRect(0,0,W,H);}
- if(stage===2||stage===4){
+ if((stage===4||stage===5)&&lt>0){const la=Math.min(1,lt*5);ctx.fillStyle='rgba(200,210,255,'+(0.22*la)+')';ctx.fillRect(0,0,W,H);}
+ if(stage===4||stage===5){
   ctx.fillStyle='rgba(150,160,190,0.05)';
   ctx.fillRect(0,H*0.52,W,26);
   ctx.fillRect(0,H*0.62+Math.sin(T*0.7)*8,W,20);
@@ -1621,7 +1656,7 @@ function draw(){
 }
 reset();introPage=0;introT=0;state='intro';
 if(location.search.indexOf('jefe')>=0){reset();startBoss();state='play';}
-else if(location.search.indexOf('cementerio')>=0){reset();startCemetery();state='play';}
+else if(location.search.indexOf('cementerio')>=0){reset();startCemeteryWalk();state='play';}
 else if(location.search.indexOf('muerte')>=0){reset();startBoss();startDeath();state='play';}
 resize();
 let last=performance.now();
