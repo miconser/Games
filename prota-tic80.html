@@ -278,7 +278,7 @@ setInterval(()=>{
  tick++;
  big.fillStyle='#14101c';big.fillRect(0,0,672,576);
  const fr=FR[mode][Math.floor(tick/8)%FR[mode].length];
- drawSprite(big,fr,mode==='idle'||mode==='walk'?144:0,0,28,false);
+ drawSprite(big,fr,(mode==='whip'||mode==='charge')?0:168,(576-36*14)/2,14,false);
 },150);
 
 const batc=document.getElementById('bat').getContext('2d');
