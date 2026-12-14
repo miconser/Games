@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cazavampiros — Pixel art TIC-80 (v2)</title>
+<title>Cazavampiros — Pixel art TIC-80 (v3 detalle)</title>
 <style>
  body{background:#14101c;color:#f4f4f4;font-family:monospace;text-align:center;margin:0;padding:14px}
  h1{font-size:18px;color:#ef7d57;margin:8px 0 2px}
@@ -19,11 +19,11 @@
 </style>
 </head>
 <body>
-<h1>🤠 Cazavampiros — pixel art TIC-80 v2</h1>
-<p class="note">Basado en tu hoja de sprites (IMG-20261214) · paleta Sweetie-16 · página de prueba, no es el juego</p>
+<h1>🤠 Cazavampiros — pixel art TIC-80 v3</h1>
+<p class="note">Cazador 24×36 · murciélago 40×28 · paleta Sweetie-16 · página de prueba, no es el juego</p>
 
 <div class="sec">
- <canvas id="big" width="640" height="480"></canvas>
+ <canvas id="big" width="672" height="576"></canvas>
  <div>
   <button data-m="idle" class="on">Parado</button>
   <button data-m="walk">Andar (4 frames)</button>
@@ -34,18 +34,17 @@
 
 <div class="sec">
  <h2>El murciélago gigante</h2>
- <canvas id="bat" width="448" height="336"></canvas>
+ <canvas id="bat" width="560" height="392"></canvas>
  <div>
   <button data-b="flap" class="on">Aleteo</button>
   <button data-b="dive">Picado</button>
  </div>
- <p class="note">32×24 píxeles, 3 fases de aleteo · es el Drácula de la versión TIC-80</p>
 </div>
 
 <div class="sec">
  <h2>Así se vería dentro de TIC-80</h2>
  <canvas id="scene" width="480" height="272"></canvas>
- <p class="note">Pantalla real: 240×136 píxeles estirados ×2 · cazador andando y murciélago merodeando</p>
+ <p class="note">Pantalla real: 240×136 píxeles estirados ×2</p>
 </div>
 
 <div class="sec">
@@ -55,7 +54,7 @@
 
 <script>
 'use strict';
-// ---- Sweetie-16 (la paleta de tu hoja de sprites) ----
+// ---- Sweetie-16 ----
 const PAL=[
  ['#1a1c2c','contorno'],
  ['#5d275d','purpura sombra'],
@@ -70,154 +69,181 @@ const PAL=[
  ['#41a6f6','azul claro'],
  ['#73eff7','cyan'],
  ['#f4f4f4','blanco chispa'],
- ['#94b0c2','gris claro'],
+ ['#94b0c2','cadena / luz'],
  ['#566c86','gabardina'],
  ['#333c57','gris oscuro']
 ];
 const C={};PAL.forEach((p,i)=>C['abcdefghijklmnop'[i]]=p[0]);
-// a contorno, b purpura, c rojo, d naranja, e piel, f..m verdes/azules,
-// n blanco, o gris claro (cadena), p gabardina, q gris oscuro
-// -> usamos letras a..p en orden
-// a=contorno b=purpura c=rojo d=naranja e=piel f=verdeCl g=verde h=verdeOs
-// i=azulOs j=azul k=azulCl l=cyan m=blanco n=grisCl o=gabardina p=grisOs
 const OUT='a',PRP='b',RED='c',ORG='d',SKN='e',WHT='m',CHN='n',COAT='o',DRK='p',TRU='i';
-// dominio de dibujo del heroe: gabardina=o, contorno=a, cuero=d, piel=e, banda=c,
-// sombra=b, cadena=n, fuego=d, brillo=m, pantalon=i, botas=p
-// (los verdes/azules claros quedan para el escenario)
 
-// ---- HERO 16x24 (poses con látigo: 32) ----
-const PAD16='                ';
-const IDLE1=[
-'......aaaa......',
-'.....appppa.....',
-'.....apccpa.....',
-'..aaaaaaaaaaaa..',
-'.....appppa.....',
-'.....aeeaea.....',
-'......aeea......',
-'.....appppa.....'.replace(/p/g,'o'),
-'....aooooooa....',
-'....aodoDoa.....'.replace(/D/g,'o'),
-'....aodoDoae....',
-'....adddddda....',
-'....aooooooa....',
-'...aoooooooa....',
-'...anooooooa....',
-'...aoooooooa....',
-'...aoooooooa....',
-'...aoooooooa....',
-'...aoooooooa....',
-'...aoooooooa....',
-'.....ii..ii.....',
-'.....ii..ii.....',
-'....ppp..pppp...',
-'....ppp..pppp...'
+// ---- HERO 24x36 (latigo: 48 de ancho) ----
+// columnas: sombrero x7-16, cuerpo x4-19, mano x20-21
+const H=[
+'........aaaaaaaa........', //0 copa
+'.......aooooooa.........', //1
+'.......aooooooa.........', //2
+'.......acccccca.........', //3 banda roja
+'.....aooooooooooooa.....', //4 ala superior
+'...aaooooooooooooooaa...', //5 ala ancha
+'.......appppppa.........', //6 cara en sombra
+'.......aepepea..........', //7 ojos
+'.......aebbbea..........', //8 barba
+'........aeeea...........', //9 barbilla
+'......aooooooooooooa....', //10 cuello
+'....aooooooooooooooa....', //11 hombros
+'....aoooooooaooooooa....', //12 cuello de la capa (hendidura)
+'....aodoooooooooodoa....', //13 correas
+'....aoodoooooooodooa....', //14 correas cruzadas
+'....aooodooooooodoooa...', //15
+'....aoooddooooddoooa....', //16 cruce de correas
+'....aoooodeooedooooa....', //17 hebillas
+'....adddddddddddddda....', //18 cinturon
+'....aoddddddddddddoa....', //19 cinturon doble
+'...aoooooooaoooooooa....', //20 abrigo
+'...aoooooooaoooooooa....', //21
+'...aoooooooaoooooooa....', //22
+'...aooooobbaaoooooa.....', //23 sombra pliegue
+'..aoooooobbaaooooooa....', //24
+'..aooooobbaaaooooooa....', //25
+'..aooobbaaaaaooooooa....', //26
+'..aoooooaaaooooooo oa...', //27
+'..aoooooa.aooooooooa....', //28
+'..aooooa..aooooooo oa...', //29
+'..aoooa...aoooooooa.....', //30 faldones
+'..aooa....aooooooa......', //31
+'....ii.....ii...........', //32 piernas
+'....ii.....ii...........', //33
+'...pppp...pppp..........', //34 botas
+'...ppppp..ppppp.........'  //35
 ];
-// corregir: manos y detalles
-IDLE1[9]='....aodoadoa....';
-IDLE1[10]='....aodoadoae...';
-IDLE1[12]='....aooooooa....';
-IDLE1[14]='...anooooooa....'.replace('n','o');
-IDLE1[15]='...aoooooooa....';
+// limpieza: fila 27 tenia un espacio, corregir y cerrar bordes
+H[27]='..aoooooaaaoooooooooa...'.slice(0,24);
+H[29]='..aooooa..aoooooooooa...'.slice(0,24);
 
-function withIdleChain(base,dx){
- const rows=base.slice();
- for(let y=11;y<=15;y++){const x=12+dx;rows[y]=rows[y].slice(0,x)+CHN+rows[y].slice(x+1);}
- const y=16,x=13-dx;rows[y]=rows[y].slice(0,x)+CHN+rows[y].slice(x+1);
- return rows;
-}
-function mkWalk(legsTop,legsBoot,coatShift,chainDx){
- const rows=IDLE1.map(r=>r);
- rows[19]=coatShift?'....aoooooooa..':'...aoooooooa...';
- rows[20]=legsTop;rows[21]=legsTop;rows[22]=legsBoot;rows[23]=legsBoot;
- if(coatShift){for(let y=13;y<=18;y++)rows[y]='....'+rows[y].slice(3,15);rows[19]='....aoooooooa..';}
- return withIdleChain(rows,chainDx);
-}
-const W1=mkWalk('....ii....ii....','...ppp....pppp..',false,0);
-const W2=mkWalk('.....ii..ii.....','....ddd..pppp...'.replace(/d/g,'p'),false,1);
-const W3=mkWalk('....ii....ii....','...ppp....pppp..',true,0);
-const W4=mkWalk('.....ii..jj.....'.replace('j','i'),'....ppp..pppp...',false,0);
-
-function chainRow(base,y,segs){
- let r=base[y].slice(0,32);
- while(r.length<32)r+=' ';
- for(const s of segs)for(let x=s[0];x<=s[1];x++)r=r.slice(0,x)+CHN+r.slice(x+1);
+// brazo del látigo: hombro->brazo->mano (derecha)
+function withArm(rows,down){
+ const r=rows.map(x=>x);
+ r[13]=r[13].slice(0,20)+'ooa...';r[13]=r[13].slice(0,24);
+ r[14]=r[14].slice(0,21)+'ooa....';r[14]=r[14].slice(0,24);
+ if(down){r[15]=r[15].slice(0,21)+'oea....';r[15]=r[15].slice(0,24);
+  r[16]=r[16].slice(0,21)+'eea....';r[16]=r[16].slice(0,24);}
+ else{r[15]=r[15].slice(0,21)+'oOa....'.replace('O',OUT);r[15]=r[15].slice(0,24);
+  r[16]=r[16].slice(0,20)+'eeaa...';r[16]=r[16].slice(0,24);}
  return r;
 }
-function whipFrame(base,up,flames,alt){
- const rows=base.map(r=>{r=r.slice(0,32);while(r.length<32)r+=' ';return r;});
- if(up){
-  rows[10]=chainRow(rows,10,[[12,18]]);
-  rows[9]=chainRow(rows,9,[[19,24]]);
-  rows[8]=chainRow(rows,8,[[25,29]]);
-  rows[8]=rows[8].slice(0,30)+ORG+rows[8].slice(31);
- }else{
-  rows[10]=chainRow(rows,10,[[12,20]]);
-  rows[9]=chainRow(rows,9,[[21,24]]);
-  rows[10]=chainRow(rows,10,[[25,28]]);
-  rows[9]=rows[9].slice(0,29)+ORG+rows[9].slice(30);
+const HARM=withArm(H,true);
+const HARMUP=withArm(H,false);
+
+// cadena colgando (idle): mano x21-22 y16 -> cadena baja
+function idleChain(base,dx){
+ const r=base.map(x=>x);
+ for(let y=17;y<=26;y++){const x=21+dx+((y-17)>4?0:0);r[y]=r[y].slice(0,x)+CHN+r[y].slice(x+1);}
+ r[27]=r[27].slice(0,20+dx)+CHN+r[27].slice(21+dx);
+ return r;
+}
+// andar: piernas + vaiven del abrigo
+function mkWalk(phase,chainDx){
+ const r=HARM.map(x=>x);
+ if(phase===0){ // zancada
+  r[32]='...ii......ii...........';
+  r[33]='..ii.......ii...........';
+  r[34]='..pppp....pppp..........';
+  r[35]='..ppppp...ppppp.........';
+ }else if(phase===1){ // paso
+  r[32]='....ii....ii............';
+  r[33]='....ii....ii............';
+  r[34]='...pppp...pppp..........';
+  r[35]='...ppppp..ppppp.........';
+ }else if(phase===2){ // zancada contraria
+  r[32]='....ii.....ii...........';
+  r[33]='...ii......ii...........';
+  r[34]='...pppp....pppp.........';
+  r[35]='..ppppp....ppppp........';
+ }else{ // paso
+  r[32]='....ii....ii............';
+  r[33]='....ii....ii............';
+  r[34]='...pppp...pppp..........';
+  r[35]='...ppppp..ppppp.........';
  }
+ return idleChain(r,chainDx);
+}
+
+// látigo extendido (48 ancho): cadena desde la mano x22 y16
+function whipFrame(flames,alt,up){
+ const rows=HARMUP.map(x=>{x=x.slice(0,48);while(x.length<48)x+=' ';return x;});
+ const seg=up?[[23,30],[31,37],[38,42]]:[[23,32],[33,38],[39,42]];
+ rows[16]=chainPaint(rows[16],seg[0]);
+ rows[15]=chainPaint(rows[15],seg[1]);
+ rows[16]=chainPaint(rows[16],seg[2]);
+ rows[up?14:15]=chainPaint(rows[up?14:15],[[43,45]]);
+ rows[up?14:15]=rows[up?14:15].slice(0,46)+ORG+rows[up?14:15].slice(47);
  if(flames){
-  const spots=alt?[[15,7],[20,11],[24,8]]:[[17,11],[22,7],[27,10]];
-  for(const s of spots)rows[s[1]]=rows[s[1]].slice(0,s[0])+ORG+rows[s[1]].slice(s[0]+1);
-  const glow=alt?[[16,8],[23,10]]:[[19,9],[26,8]];
-  for(const s of glow)rows[s[1]]=rows[s[1]].slice(0,s[0])+WHT+rows[s[1]].slice(s[0]+1);
+  const sp=alt?[[26,13],[34,14],[41,15]]:[[29,13],[37,15],[44,14]];
+  for(const s of sp)rows[s[1]]=rows[s[1]].slice(0,s[0])+ORG+rows[s[1]].slice(s[0]+1);
+  const gl=alt?[[28,15],[36,13]]:[[31,15],[40,14]];
+  for(const s of gl)rows[s[1]]=rows[s[1]].slice(0,s[0])+WHT+rows[s[1]].slice(s[0]+1);
  }
  return rows;
 }
+function chainPaint(row,seg){
+ for(let x=seg[0];x<=seg[1];x++)row=row.slice(0,x)+((x-seg[0])%2?OUT:CHN)+row.slice(x+1);
+ return row;
+}
+
 const FR={
- idle:[withIdleChain(IDLE1,0),withIdleChain(IDLE1,1)],
- walk:[W1,W2,W3,W4],
- whip:[whipFrame(IDLE1,true,false,false),whipFrame(IDLE1,false,false,false)],
- charge:[whipFrame(IDLE1,true,true,false),whipFrame(IDLE1,false,true,true)]
+ idle:[idleChain(HARM,0),idleChain(HARM,1)],
+ walk:[mkWalk(0,0),mkWalk(1,1),mkWalk(2,0),mkWalk(3,1)],
+ whip:[whipFrame(false,false,true),whipFrame(false,false,false)],
+ charge:[whipFrame(true,false,true),whipFrame(true,true,false)]
 };
 
-// ---- MURCIELAGO 32x24 (3 fases de aleteo + picado) ----
+// ---- MURCIELAGO 40x28 ----
 function buildBat(phase,dive){
- const g=[];
- for(let y=0;y<24;y++){let r='';for(let x=0;x<32;x++)r+=' ';g.push(r);}
- const set=(x,y,ch)=>{if(x>=0&&x<32&&y>=0&&y<24){const r=g[y];g[y]=r.slice(0,x)+ch+r.slice(x+1);}};
- // alas por columnas
- for(let dx=1;dx<=14;dx++){
-  const t=dx/14;
+ const W=40,Hh=28,g=[];
+ for(let y=0;y<Hh;y++){let r='';for(let x=0;x<W;x++)r+=' ';g.push(r);}
+ const set=(x,y,ch)=>{if(x>=0&&x<W&&y>=0&&y<Hh){const r=g[y];g[y]=r.slice(0,x)+ch+r.slice(x+1);}};
+ const CX=20;
+ // alas por columnas, membrana con dos tonos y dedos
+ for(let dx=1;dx<=18;dx++){
+  const t=dx/18;
   let top,bot;
   if(dive){
-   top=4+Math.round(t*3);
-   bot=top+2+(dx%6>3?2:0);
+   top=5+Math.round(t*4);bot=top+3+(dx%7>4?3:0);
   }else if(phase===0){
-   top=Math.round(7-t*7);
-   bot=top+3+Math.round(Math.sin(t*Math.PI)*3);
+   top=Math.round(9-t*9);bot=top+4+Math.round(Math.sin(t*Math.PI)*4);
   }else if(phase===1){
-   top=6;
-   bot=7+Math.round(Math.sin(t*Math.PI)*5)+(dx%5>2?3:0);
+   top=8;bot=10+Math.round(Math.sin(t*Math.PI)*6)+(dx%6>3?3:0);
   }else{
-   top=7+Math.round(t*4);
-   bot=top+4+(dx%5>2?3:0);
+   top=9+Math.round(t*5);bot=top+5+(dx%6>3?3:0);
   }
   for(let y=top;y<=bot;y++){
-   set(16+dx,y,RED);set(15-dx,y,RED);
+   const col=(y-top<=1)?PRP:RED;
+   set(CX+dx,y,col);set(CX-1-dx,y,col);
   }
-  set(16+dx,top,'a');set(15-dx,top,'a');
-  if(dx%5===0){set(16+dx,top+1,'a');set(15-dx,top+1,'a');}
+  set(CX+dx,top,'a');set(CX-1-dx,top,'a');
+  if(dx%6===0){for(let y=top;y<=bot;y++){set(CX+dx,y,'a');set(CX-1-dx,y,'a');}}
+  if(dx>=17){set(CX+dx,top+1,WHT);set(CX-1-dx,top+1,WHT);}
  }
  // cuerpo
- const bodyY=[[8,2],[9,3],[10,4],[11,4],[12,4],[13,3],[14,2],[15,1]];
- for(const s of bodyY)for(let x=16-s[1];x<=15+s[1];x++)set(x,s[0],DRK);
+ const bodyY=[[10,3],[11,4],[12,5],[13,5],[14,5],[15,4],[16,3],[17,2],[18,1]];
+ for(const s of bodyY)for(let x=CX-1-s[1];x<=CX+s[1];x++)set(x,s[0],DRK);
+ // collar de pelo
+ for(let x=CX-4;x<=CX+3;x++)set(x,9,x%2?WHT:DRK);
  // cabeza y orejas
- set(13,4,DRK);set(18,4,DRK);
- set(13,3,'a');set(18,3,'a');set(14,5,DRK);set(17,5,DRK);
- for(let x=14;x<=17;x++){set(x,6,DRK);set(x,7,DRK);}
- // ojos grandes rojos con brillo
- set(14,6,RED);set(13,6,RED);set(17,6,RED);set(18,6,RED);
- set(14,5,'a');set(17,5,'a');
- set(13,5,'a');set(18,5,'a');
- set(14,7,WHT);set(17,7,WHT);
- // boca y colmillos
- for(let x=14;x<=17;x++)set(x,9,'a');
- set(15,10,WHT);set(16,10,WHT);
+ set(CX-3,5,DRK);set(CX+2,5,DRK);
+ set(CX-4,4,'a');set(CX+3,4,'a');
+ set(CX-4,3,'a');set(CX+3,3,'a');
+ for(let x=CX-3;x<=CX+2;x++){set(x,6,DRK);set(x,7,DRK);}
+ // ojos grandes rojos
+ for(const ex of[CX-3,CX-2,CX+1,CX+2])set(ex,6,RED);
+ set(CX-3,5,'a');set(CX+2,5,'a');
+ set(CX-2,7,WHT);set(CX+1,7,WHT);
+ // boca, colmillos
+ for(let x=CX-3;x<=CX+2;x++)set(x,9,'a');
+ set(CX-2,10,WHT);set(CX-1,10,WHT);set(CX,10,WHT);set(CX+1,10,WHT);
  // patas
- set(14,16,'a');set(17,16,'a');
- if(dive){for(let x=2;x<=11;x+=3)set(x,13+((x/3)|0)%2,CHN);}
+ set(CX-3,19,'a');set(CX+2,19,'a');set(CX-2,19,'a');set(CX+1,19,'a');
+ if(dive){for(let x=2;x<=15;x+=4)set(x,15+((x/4)|0)%2,CHN);}
  return g;
 }
 const BAT={
@@ -240,7 +266,6 @@ function drawSprite(ctx,frame,ox,oy,zoom,flip){
  }
 }
 
-// preview grande heroe
 const big=document.getElementById('big').getContext('2d');
 let mode='idle',tick=0;
 document.querySelectorAll('button[data-m]').forEach(b=>{
@@ -251,12 +276,11 @@ document.querySelectorAll('button[data-m]').forEach(b=>{
 });
 setInterval(()=>{
  tick++;
- big.fillStyle='#14101c';big.fillRect(0,0,640,480);
+ big.fillStyle='#14101c';big.fillRect(0,0,672,576);
  const fr=FR[mode][Math.floor(tick/8)%FR[mode].length];
- drawSprite(big,fr,(mode==='idle'||mode==='walk')?160:0,0,20,false);
+ drawSprite(big,fr,mode==='idle'||mode==='walk'?144:0,0,28,false);
 },150);
 
-// murcielago
 const batc=document.getElementById('bat').getContext('2d');
 let bmode='flap';
 document.querySelectorAll('button[data-b]').forEach(b=>{
@@ -267,11 +291,10 @@ document.querySelectorAll('button[data-b]').forEach(b=>{
 });
 setInterval(()=>{
  const fr=BAT[bmode][Math.floor(tick/6)%BAT[bmode].length];
- batc.fillStyle='#14101c';batc.fillRect(0,0,448,336);
+ batc.fillStyle='#14101c';batc.fillRect(0,0,560,392);
  drawSprite(batc,fr,0,0,14,false);
 },150);
 
-// escena TIC-80 240x136
 const sc=document.getElementById('scene').getContext('2d');
 let t=0,px=30,dir=1;
 function pxCircle(cx,cy,r,col){
@@ -283,54 +306,42 @@ function pxCircle(cx,cy,r,col){
 }
 setInterval(()=>{
  t++;
- // cielo
  sc.fillStyle=C['a'];sc.fillRect(0,0,240,45);
  sc.fillStyle=C['p'];sc.fillRect(0,45,240,45);
  sc.fillStyle=C['b'];sc.fillRect(0,90,240,22);
- // luna roja
- pxCircle(60,30,20,C['c']);
- pxCircle(60,30,17,'#d95763'.replace('#d95763',C['c']));
- pxCircle(54,26,4,C['c']);
- // nubes
+ pxCircle(60,28,20,C['c']);
+ pxCircle(60,28,17,C['c']);
+ pxCircle(54,24,4,C['c']);
  sc.fillStyle=C['p'];
  sc.fillRect(95,16,55,5);sc.fillRect(105,12,35,4);
  sc.fillRect(5,58,45,4);sc.fillRect(160,66,70,4);
- // castillo
  sc.fillStyle=C['a'];
  sc.fillRect(165,44,68,68);
  sc.fillRect(172,28,10,18);sc.fillRect(198,20,12,26);sc.fillRect(224,34,8,14);
  sc.fillRect(174,24,6,6);sc.fillRect(200,16,8,6);sc.fillRect(225,30,5,5);
- // ventanas
  sc.fillStyle=C['d'];
  sc.fillRect(174,60,3,4);sc.fillRect(188,68,3,4);sc.fillRect(206,56,3,4);sc.fillRect(220,70,3,4);
- // rayo
  if(t%170<5){
   sc.fillStyle=C['n'];
   sc.fillRect(120,0,2,14);sc.fillRect(116,14,2,12);sc.fillRect(122,26,2,16);sc.fillRect(118,42,2,12);
  }
- // suelo
  sc.fillStyle=C['p'];sc.fillRect(0,112,240,24);
  sc.fillStyle=C['a'];
  for(let gx=0;gx<240;gx+=17)sc.fillRect(gx,113,3,1);
- // casas
  sc.fillStyle=C['o'];
  sc.fillRect(20,96,26,16);sc.fillRect(200,98,22,14);
  sc.fillStyle=C['d'];
  sc.fillRect(26,102,4,4);sc.fillRect(36,102,4,4);sc.fillRect(206,103,4,4);
- // murcielago volador
  const bp=Math.floor(t/8)%4;
- drawSprite(sc,BAT.flap[bp],120+Math.round(Math.sin(t/20)*30),34+Math.round(Math.sin(t/10)*6),1,false);
- // heroe andando
+ drawSprite(sc,BAT.flap[bp],110+Math.round(Math.sin(t/20)*30),26+Math.round(Math.sin(t/10)*6),1,false);
  if(t%2===0)px+=dir;
  if(px>200)dir=-1; if(px<20)dir=1;
  const fr=FR.walk[Math.floor(t/10)%4];
- drawSprite(sc,fr,px,88,1,dir<0);
- // chispas
+ drawSprite(sc,fr,px,76,1,dir<0);
  sc.fillStyle=C['m'];
  sc.fillRect((t*3)%240,108-((t*5)%20),2,2);
 },50);
 
-// paleta
 const palDiv=document.getElementById('pal');
 PAL.forEach(p=>{
  const d=document.createElement('div');d.className='sw';
