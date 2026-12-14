@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cazavampiros — Prueba pixel art TIC-80</title>
+<style>
+ body{background:#14101c;color:#e8e4d8;font-family:monospace;text-align:center;margin:0;padding:14px}
+ h1{font-size:18px;color:#ff8c1a;margin:8px 0 2px}
+ h2{font-size:15px;color:#c8bce0}
+ .note{color:#9a92a8;font-size:12px;margin:4px 0}
+ canvas{image-rendering:pixelated;max-width:100%;background:#000;border:2px solid #3a3641;border-radius:6px}
+ button{font-family:monospace;font-size:15px;padding:9px 13px;margin:3px;background:#3a3641;color:#e8e4d8;border:1px solid #6e6a76;border-radius:6px}
+ button.on{background:#ff8c1a;color:#1a1423;font-weight:bold;border-color:#ffd23f}
+ .sec{margin:16px auto;max-width:560px}
+ #pal{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+ .sw{width:52px;font-size:9px;color:#9a92a8}
+ .sw div{height:26px;border-radius:4px;border:1px solid #0a0a14}
+</style>
+</head>
+<body>
+<h1>🤠 Cazavampiros — prueba de estilo TIC-80</h1>
+<p class="note">Pixel art del protagonista inspirado en la portada · paleta de 16 colores · página de prueba, no es el juego</p>
+
+<div class="sec">
+ <canvas id="big" width="640" height="480"></canvas>
+ <div>
+  <button data-m="idle" class="on">Parado</button>
+  <button data-m="walk">Andar</button>
+  <button data-m="whip">Latigazo</button>
+  <button data-m="charge">Cargado 🔥</button>
+ </div>
+</div>
+
+<div class="sec">
+ <h2>Así se vería dentro de TIC-80</h2>
+ <canvas id="scene" width="480" height="272"></canvas>
+ <p class="note">Pantalla real de TIC-80: 240×136 píxeles estirados ×2 · mueve los personajillos con las animaciones incluidas</p>
+</div>
+
+<div class="sec">
+ <h2>La paleta completa (16 colores)</h2>
+ <div id="pal"></div>
+ <p class="note">Todos los sprites y escenarios del juego TIC-80 usarían solo estos 16 colores</p>
+</div>
+
+<script>
+'use strict';
+// ---- Paleta única de 16 colores (estilo TIC-80, extraída de la portada) ----
+const PAL=[
+ ['#1a1423','contorno'],
+ ['#3a3641','gabardina oscura'],
+ ['#565064','gabardina clara'],
+ ['#7a4a28','cuero correa'],
+ ['#a0683a','cinturon cuero'],
+ ['#322630','botas'],
+ ['#e8b890','piel'],
+ ['#c08a60','piel sombra'],
+ ['#c22b2e','rojo banda'],
+ ['#aab2c0','cadena'],
+ ['#ff8c1a','fuego naranja'],
+ ['#ffd23f','fuego amarillo'],
+ ['#e8544f','luna roja'],
+ ['#4a3655','cielo purpura'],
+ ['#6b4a6e','cielo claro'],
+ ['#241a10','tierra']
+];
+const C={};PAL.forEach((p,i)=>C['abcdefghijklmnopqrstuvwxyz'[i]]=p[0]);
+// letras: a contorno, b gabardina oscura, c gabardina clara, d cuero, e cinturon,
+// f botas, g piel, h piel sombra, i rojo, j cadena, k fuego naranja, l fuego amarillo,
+// m luna roja, n cielo oscuro, o cielo claro, p tierra
+
+// ---- Sprites 16x24 (poses con látigo: 32 de ancho) ----
+const PAD16='                ';
+function row16(s){return s+PAD16;}
+const IDLE1=[
+'......aaaa......',
+'.....abbbba.....',
+'.....abiiba.....',
+'..aaaaaaaaaaaa..',
+'.....ahhhha.....',
+'.....aggaga.....',
+'......ahha......',
+'.....abbbba.....',
+'....abbbbbba....',
+'....abdbdba.....',
+'....abdbdbag....',
+'....aeeeeeba....',
+'....abbbbbba....',
+'...abbbbbbba....',
+'...abbbbbbba....',
+'...abbbbbbba....',
+'...abbbbbbba....',
+'...abbbbbbba....',
+'...abbbbbbba....',
+'...abbbbbbba....',
+'.....ff..ff.....',
+'.....ff..ff.....',
+'.....ff..ff.....',
+'....fff..ffff...'
+];
+// cadena colgando: mano en fila 10; cadena j colgando con vaiven
+function withIdleChain(base,dx){
+ const rows=base.slice();
+ for(let y=11;y<=15;y++){const x=12+dx;rows[y]=rows[y].slice(0,x)+'j'+rows[y].slice(x+1);}
+ const y=16,x=13-dx;rows[y]=rows[y].slice(0,x)+'j'+rows[y].slice(x+1);
+ return rows;
+}
+const W1=IDLE1.map(r=>r); // base andar 1: piernas abiertas
+W1[20]='....ff....ff....';
+W1[21]='....ff....ff....';
+W1[22]='...fff....ffff..';
+W1[23]='...fff....ffff..';
+W1[17]='....abbbbbba....';
+W1[18]='....abbbbbba....';
+const W2=IDLE1.map(r=>r); // andar 2: piernas pasando
+W2[17]='...abbbbbbba....';
+
+function chainRow(base,y,segs){
+ let r=base[y].slice(0,32);
+ while(r.length<32)r+=' ';
+ for(const s of segs)for(let x=s[0];x<=s[1];x++)r=r.slice(0,x)+'j'+r.slice(x+1);
+ return r;
+}
+function whipFrame(base,up,flames,alt){
+ const rows=base.map(r=>{r=r.slice(0,32);while(r.length<32)r+=' ';return r;});
+ if(up){
+  rows[10]=chainRow(rows,10,[[12,18]]);
+  rows[9]=chainRow(rows,9,[[19,24]]);
+  rows[8]=chainRow(rows,8,[[25,29]]);
+  rows[8]=rows[8].slice(0,30)+'k'+rows[8].slice(31);
+ }else{
+  rows[10]=chainRow(rows,10,[[12,20]]);
+  rows[9]=chainRow(rows,9,[[21,24]]);
+  rows[10]=chainRow(rows,10,[[25,28]]);
+  rows[9]=rows[9].slice(0,29)+'k'+rows[9].slice(30);
+ }
+ if(flames){
+  const spots=alt?[[15,7],[20,11],[24,8]]:[[17,11],[22,7],[27,10]];
+  for(const s of spots)rows[s[1]]=rows[s[1]].slice(0,s[0])+'k'+rows[s[1]].slice(s[0]+1);
+  const glow=alt?[[16,8],[23,10]]:[[19,9],[26,8]];
+  for(const s of glow)rows[s[1]]=rows[s[1]].slice(0,s[0])+'l'+rows[s[1]].slice(s[0]+1);
+ }
+ return rows;
+}
+const FR={
+ idle:[withIdleChain(IDLE1,0),withIdleChain(IDLE1,1)],
+ walk:[withIdleChain(W1,0),withIdleChain(W1,1)],
+ whip:[whipFrame(IDLE1,true,false,false),whipFrame(IDLE1,false,false,false)],
+ charge:[whipFrame(IDLE1,true,true,false),whipFrame(IDLE1,false,true,true)]
+};
+
+// ---- dibujo ----
+function drawSprite(ctx,frame,ox,oy,zoom,flip){
+ for(let y=0;y<frame.length;y++){
+  const row=frame[y];
+  for(let x=0;x<row.length;x++){
+   const ch=row[x];
+   if(ch===' '||ch==='.')continue;
+   const col=C[ch]||'#ff00ff';
+   const dx=flip?(row.length-1-x):x;
+   ctx.fillStyle=col;
+   ctx.fillRect(ox+dx*zoom,oy+y*zoom,zoom,zoom);
+  }
+ }
+}
+
+// preview grande
+const big=document.getElementById('big').getContext('2d');
+let mode='idle',tick=0;
+document.querySelectorAll('button').forEach(b=>{
+ b.addEventListener('click',()=>{
+  mode=b.dataset.m;
+  document.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+ });
+});
+setInterval(()=>{
+ tick++;
+ big.fillStyle='#14101c';big.fillRect(0,0,640,480);
+ const fr=FR[mode][Math.floor(tick/8)%2];
+ drawSprite(big,fr,mode==='idle'||mode==='walk'?160:0,0,20,false);
+},160);
+
+// escena TIC-80 240x136
+const sc=document.getElementById('scene').getContext('2d');
+let t=0,px=30,dir=1;
+function pxCircle(cx,cy,r,col){
+ sc.fillStyle=col;
+ for(let dy=-r;dy<=r;dy++){
+  const dx=Math.floor(Math.sqrt(r*r-dy*dy));
+  sc.fillRect(cx-dx,cy+dy,dx*2+1,1);
+ }
+}
+setInterval(()=>{
+ t++;
+ // cielo (3 bandas purpura)
+ sc.fillStyle=C['n'];sc.fillRect(0,0,240,50);
+ sc.fillStyle=C['o'];sc.fillRect(0,50,240,40);
+ sc.fillStyle=C['n'];sc.fillRect(0,90,240,22);
+ // luna roja con halo
+ pxCircle(60,30,20,C['m']);
+ pxCircle(60,30,16,'#ef6a62');
+ pxCircle(54,26,4,C['m']);
+ // nubes
+ sc.fillStyle=C['a'];
+ sc.fillRect(90,18,60,6);sc.fillRect(100,14,40,5);
+ sc.fillRect(10,60,50,5);sc.fillRect(150,70,70,5);
+ // castillo silueta
+ sc.fillStyle=C['a'];
+ sc.fillRect(160,44,70,68);
+ sc.fillRect(168,30,10,14);sc.fillRect(196,24,12,20);sc.fillRect(222,36,8,12);
+ sc.beginPath();
+ for(let i=0;i<12;i++){const wx=168+i*5.5;sc.fillRect(Math.floor(wx),28+Math.floor(Math.abs(5.5-((wx-168)%66)))*0,1,1);}
+ sc.fillRect(170,26,6,6);sc.fillRect(198,20,8,6);sc.fillRect(224,32,5,5);
+ // ventanas naranjas
+ sc.fillStyle=C['k'];
+ sc.fillRect(170,60,3,4);sc.fillRect(186,66,3,4);sc.fillRect(206,58,3,4);sc.fillRect(220,70,3,4);
+ // rayo ocasional
+ if(t%170<5){
+  sc.fillStyle=C['j'];
+  sc.fillRect(120,0,2,14);sc.fillRect(116,14,2,12);sc.fillRect(122,26,2,16);sc.fillRect(118,42,2,12);
+ }
+ // suelo
+ sc.fillStyle=C['p'];sc.fillRect(0,112,240,24);
+ sc.fillStyle=C['a'];
+ for(let gx=0;gx<240;gx+=17)sc.fillRect(gx,113,3,1);
+ // casas quemadas
+ sc.fillStyle=C['b'];
+ sc.fillRect(20,96,26,16);sc.fillRect(200,98,22,14);
+ sc.fillStyle=C['k'];
+ sc.fillRect(26,102,4,4);sc.fillRect(36,102,4,4);sc.fillRect(206,103,4,4);
+ // personaje andando
+ if(t%2===0)px+=dir;
+ if(px>200)dir=-1; if(px<20)dir=1;
+ const fr=FR.walk[Math.floor(t/10)%2];
+ drawSprite(sc,fr,px,88,1,dir<0);
+ // particulas fuego
+ sc.fillStyle=C['l'];
+ sc.fillRect((t*3)%240,110-((t*5)%20),2,2);
+},50);
+
+// paleta
+const palDiv=document.getElementById('pal');
+PAL.forEach(p=>{
+ const d=document.createElement('div');d.className='sw';
+ d.innerHTML='<div style="background:'+p[0]+'"></div>'+p[0]+'<br>'+p[1];
+ palDiv.appendChild(d);
+});
+</script>
+</body>
+</html>
