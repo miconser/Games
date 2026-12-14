@@ -62,8 +62,6 @@ const cemBats=[[600,150],[2300,140]];
 const cemWolf=[[1150,0],[2050,0],[3100,0]];
 const cemCandles=[[430,254,'elixir'],[910,254,'knife'],[1530,254,'water'],[2390,254,'heart'],[2990,254,'axe'],[3570,254,'heart'],[120,310,'coin'],[2050,310,'coin'],[3700,310,'water']];
 const cemDoor={x:3960,y:270,w:44,h:60};
-const casBats=[[500,150],[1150,140],[1850,150],[2550,140],[3250,150]];
-const casZ=[[380,720],[980,1280],[1630,1980],[2230,2530],[2880,3180],[3480,3780]];
 const cemDecor={tombs:[[140,1],[350,2],[600,3],[700,1],[980,2],[1080,3],[1300,1],[1450,2],[1680,3],[1900,1],[2050,2],[2240,3],[2380,1],[2560,2],[2760,3],[2920,1],[3140,2],[3360,3],[3640,1],[3800,2]],
  maus:[[700,120],[1400,130],[2900,120],[3360,130]],trees:[[80,1],[210,0],[340,1],[560,0],[740,0],[1000,1],[1160,0],[1600,1],[1840,0],[2000,0],[2260,0],[2520,1],[2760,0],[3120,0],[3240,1],[3580,1],[3880,1],[4020,0]],bush:[[150,0],[300,0],[480,0],[640,0],[900,0],[1100,0],[1300,0],[1500,0],[1750,0],[1950,0],[2300,0],[2450,0],[2600,0],[2800,0],[3050,0],[3200,0],[3400,0],[3650,0],[3800,0],[3980,0]],hang:[[940,0],[2120,0],[3460,0]],fount:[[1250,0],[2960,0]],stat:[[460,0],[1560,0],[2680,0],[3620,0]]};
 
@@ -92,14 +90,6 @@ function startBoss(){
  cand=arenaCandles.map(c=>({x:c[0],y:c[1],item:c[2],alive:true}));
  items=[];proj=[];P.x=30;P.y=300;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;winT=0;
  shake=0;tzN=2;
-}
-function startCastle(){
- stage=2;LEVW=4100;plats=cemPlats;
- enemies=casBats.map(b=>({t:'b',ax:b[0],ay:b[1],x:b[0],y:b[1],w:14,h:10,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2.5,resp:0,carry:null,dead:false}))
-  .concat(casZ.map(z=>({t:'z',x:(z[0]+z[1])/2,x0:z[0],x1:z[1],y:312,w:14,h:18,vx:26,dead:false,hasHead:true,thr:2+Math.random()*2,regrow:0,spit:1+Math.random()})));
- cand=cemCandles.map(c=>({x:c[0],y:c[1],item:c[2],alive:true}));
- items=[];proj=[];parts=[];
- P.x=30;P.y=300;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;shake=0;winT=0;
 }
 function startCemeteryWalk(){
  stage=4;LEVW=4100;plats=cemPlats;
@@ -792,8 +782,7 @@ function update(dt){
    break;
   }
  }
- if(stage===1&&hit(P,door))startCastle();
- else if(stage===2&&hit(P,cemDoor))startBoss();
+ if(stage===1&&hit(P,door))startBoss();
  else if(stage===4&&hit(P,cemDoor))startDeath();
  if(winT>0){
   winT-=dt*(winT>2.5?0.5:1);
@@ -932,30 +921,6 @@ function drawDraculaWatcher(x,y,w,h){
  ctx.fillStyle='#ff2233';
  ctx.fillRect(x+w*0.42+ox,y+h*0.23+oy,w*0.06,h*0.045);
  ctx.fillRect(x+w*0.53+ox,y+h*0.23+oy,w*0.06,h*0.045);
-}
-function drawCastleWalk(){
- ctx.fillStyle='#1c1526';ctx.fillRect(-50,0,LEVW+100,VH);
- ctx.fillStyle='#241c33';for(let px=-50;px<LEVW+50;px+=64)ctx.fillRect(px,0,2,VH);
- const winXs=[150,700,1300,1930,2400,2960,3500];
- for(const wx of winXs)drawWindow(wx,150);
- for(const tx of[420,1060,1700,2660])drawTapestry(tx,124);
- drawDraculaPortrait(250,170,52,64,1);drawDraculaPortrait(900,170,52,64,2);
- drawDraculaPortrait(1560,175,52,64,3);drawDraculaPortrait(2100,170,52,64,4);drawDraculaPortrait(3750,170,52,64,5);
- for(const chx of[500,1250,2050,2800,3600])drawChandelier(chx);
- for(const sx of[640,990,1450,1780,2250,2870,3350])drawSconce(sx,190);
- drawDraculaWatcher(3030,150,64,80);
- if(lt>0){
-  const a=Math.min(1,lt*6);
-  ctx.fillStyle='rgba(180,190,255,'+(0.06*a)+')';ctx.fillRect(0,0,LEVW,VH);
-  for(const wx of winXs){
-   ctx.fillStyle='rgba(190,200,255,'+(0.32*a)+')';
-   ctx.fillRect(wx,150,46,100);ctx.fillRect(wx,130,46,24);
-   ctx.beginPath();ctx.arc(wx+23,152,20,Math.PI,0);ctx.fill();
-  }
- }
- ctx.fillStyle='#0c0c14';ctx.fillRect(cemDoor.x,cemDoor.y,cemDoor.w,cemDoor.h);
- ctx.strokeStyle='#6a5a8a';ctx.lineWidth=2;ctx.strokeRect(cemDoor.x,cemDoor.y,cemDoor.w,cemDoor.h);
- ctx.fillStyle='rgba(255,220,120,0.25)';ctx.fillRect(cemDoor.x+4,cemDoor.y+4,cemDoor.w-8,cemDoor.h-8);
 }
 function drawDeathScenery(){
  ctx.fillStyle='#2c2836';ctx.fillRect(400,210,220,120);
@@ -1231,7 +1196,7 @@ function draw(){
    }
   }
  }
- if(stage===2)drawCastleWalk();else if(stage===4)drawCemeteryScenery();else if(stage===5)drawDeathScenery();
+ if(stage===4)drawCemeteryScenery();else if(stage===5)drawDeathScenery();
  for(const p of plats){
   if((stage===4||stage===5)&&p[3]>=20){
    ctx.fillStyle='#3a2f20';ctx.fillRect(p[0],p[1],p[2],p[3]);
