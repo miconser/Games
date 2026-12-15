@@ -74,39 +74,39 @@ const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 
 function reset(){
  plats=plats1;
- P={x:40,y:286,w:28,h:44,vx:0,vy:0,dir:1,hp:3,inv:0,onG:false,atk:0,jh:0,wh:0,lastSafe:40,safePlat:plats[0],weapon:'whip',ammo:5,head:false,ginv:0,chargeT:0};
- enemies=zoms.map(z=>({t:'z',x:(z[0]+z[1])/2,x0:z[0],x1:z[1],y:294,w:28,h:36,vx:26,dead:false,hasHead:true,thr:2+Math.random()*2,regrow:0,spit:1+Math.random()}))
-  .concat(bats.map(b=>({t:'b',ax:b[0],ay:b[1],x:b[0],y:b[1],w:28,h:20,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2.5,resp:0,carry:null,dead:false})));
+ P={x:40,y:308,w:14,h:22,vx:0,vy:0,dir:1,hp:3,inv:0,onG:false,atk:0,jh:0,wh:0,lastSafe:40,safePlat:plats[0],weapon:'whip',ammo:5,head:false,ginv:0,chargeT:0};
+ enemies=zoms.map(z=>({t:'z',x:(z[0]+z[1])/2,x0:z[0],x1:z[1],y:312,w:14,h:18,vx:26,dead:false,hasHead:true,thr:2+Math.random()*2,regrow:0,spit:1+Math.random()}))
+  .concat(bats.map(b=>({t:'b',ax:b[0],ay:b[1],x:b[0],y:b[1],w:14,h:10,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2.5,resp:0,carry:null,dead:false})));
  cand=candleDefs.map(c=>({x:c[0],y:c[1],item:Math.random()<0.02?'gheart':c[2],alive:true}));
  items=[];proj=[];parts=[];score=0;cam=0;state='play';stage=1;winT=0;LEVW=3200;playT=0;menuV='main';
 }
 function startBoss(){
  stage=3;LEVW=640;plats=arenaPlats;
  enemies=[
-  {t:'z',tz:true,x0:140,x:140,vx:45,y:24,w:28,h:36,dead:false,hasHead:true,thr:1.2,regrow:0,spit:9},
-  {t:'z',tz:true,x0:480,x:480,vx:-38,y:24,w:28,h:36,dead:false,hasHead:true,thr:2.2,regrow:0,spit:9},
-  {t:'boss',x:540,y:261,w:54,h:69,vx:0,vy:0,hp:16,maxhp:16,form:'vamp',mode:'hover',dead:false,ground:false,flash:0,wcd:0,cd:2,bt:0,ct:0,carry:null,spd:60,scream:0,sh1:false,sh2:false}
+  {t:'z',tz:true,x0:140,x:140,vx:45,y:42,w:14,h:18,dead:false,hasHead:true,thr:1.2,regrow:0,spit:9},
+  {t:'z',tz:true,x0:480,x:480,vx:-38,y:42,w:14,h:18,dead:false,hasHead:true,thr:2.2,regrow:0,spit:9},
+  {t:'boss',x:540,y:284,w:36,h:46,vx:0,vy:0,hp:16,maxhp:16,form:'vamp',mode:'hover',dead:false,ground:false,flash:0,wcd:0,cd:2,bt:0,ct:0,carry:null,spd:60,scream:0,sh1:false,sh2:false}
  ];
  cand=arenaCandles.map(c=>({x:c[0],y:c[1],item:c[2],alive:true}));
- items=[];proj=[];P.x=30;P.y=286;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;winT=0;
+ items=[];proj=[];P.x=30;P.y=300;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;winT=0;
  shake=0;tzN=2;
 }
 function startCemeteryWalk(){
  stage=4;LEVW=4100;plats=cemPlats;
- enemies=cemGz.map(g=>({t:'gz',x:g[0],x0:g[0],y:330,w:28,h:36,st:'buried',rise:0,hasHead:true,regrow:0,thr:2+Math.random()*2,resp:0,dead:false}))
-  .concat(cemSk.map(sk=>({t:'sk',x:sk[0],x0:sk[0],y:282,w:28,h:48,st:'walk',rev:0,legT:0,dir:-1,vx:0,vy:0,flash:0,wcd:0,carry:null,dead:false})))
-  .concat(cemOwls.map(o=>({t:'owl',x:o[0],x0:o[0],ay:o[1],y:o[1],w:32,h:24,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,cd:1.5+Math.random()*2,carry:null,dead:false,flash:0})))
-  .concat(cemBats.map(b=>({t:'b',ax:b[0],ay:b[1],x:b[0],y:b[1],w:28,h:20,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2.5,resp:0,carry:null,dead:false})))
-  .concat(cemWolf.map(wf=>({t:'wolf',x:wf[0],x0:wf[0],y:298,w:40,h:32,st:'idle',vx:0,vy:0,dir:-1,flash:0,wcd:0,dead:false,tf:8+Math.random()*8,big:false,claw:0,howl:0,cd:1.5+Math.random()*2})));
+ enemies=cemGz.map(g=>({t:'gz',x:g[0],x0:g[0],y:330,w:14,h:18,st:'buried',rise:0,hasHead:true,regrow:0,thr:2+Math.random()*2,resp:0,dead:false}))
+  .concat(cemSk.map(sk=>({t:'sk',x:sk[0],x0:sk[0],y:306,w:14,h:24,st:'walk',rev:0,legT:0,dir:-1,vx:0,vy:0,flash:0,wcd:0,carry:null,dead:false})))
+  .concat(cemOwls.map(o=>({t:'owl',x:o[0],x0:o[0],ay:o[1],y:o[1],w:16,h:12,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,cd:1.5+Math.random()*2,carry:null,dead:false,flash:0})))
+  .concat(cemBats.map(b=>({t:'b',ax:b[0],ay:b[1],x:b[0],y:b[1],w:14,h:10,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2.5,resp:0,carry:null,dead:false})))
+  .concat(cemWolf.map(wf=>({t:'wolf',x:wf[0],x0:wf[0],y:308,w:20,h:16,st:'idle',vx:0,vy:0,dir:-1,flash:0,wcd:0,dead:false,tf:8+Math.random()*8,big:false,claw:0,howl:0,cd:1.5+Math.random()*2})));
  cand=cemCandles.map(c=>({x:c[0],y:c[1],item:Math.random()<0.02?'gheart':c[2],alive:true}));
  items=[];proj=[];parts=[];
- P.x=30;P.y=286;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;shake=0;winT=0;
+ P.x=30;P.y=300;P.vy=0;P.inv=1;P.lastSafe=30;P.safePlat=plats[0];cam=0;shake=0;winT=0;
 }
 function startDeath(){
  stage=5;LEVW=640;plats=deathPlats;
  enemies=[{t:'death',x:320,y:130,w:36,h:56,hp:24,maxhp:24,dead:false,flash:0,wcd:0,cd:1.6,mode:'idle',alpha:1,phase2:false,phase3:false,bob:0,tp:0,scK:1,spdM:1,struck:false,scK2:false,mins:false}];
  proj=[];parts=[];cand=[];
- P.x=60;P.y=286;P.vy=0;P.hp=3;P.inv=1.5;P.ginv=0;P.lastSafe=60;P.safePlat=plats[0];cam=0;shake=0;
+ P.x=60;P.y=300;P.vy=0;P.hp=3;P.inv=1.5;P.ginv=0;P.lastSafe=60;P.safePlat=plats[0];cam=0;shake=0;
 }
 function shriek(b){
  b.scream=1;b.spd+=22;shake=1;sfx('scream');
@@ -117,11 +117,11 @@ function shriek(b){
  const batCount=enemies.filter(x=>x.t==='b'&&!x.dead&&!x.sum).length;
  for(let i=0;i<5&&batCount+i<12;i++){
   const bx=60+i*110+Math.random()*40,by=70+Math.random()*50;
-  enemies.push({t:'b',ax:bx,ay:by,x:bx,y:by,w:28,h:20,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2,resp:0,carry:null,dead:false,sum:true});
+  enemies.push({t:'b',ax:bx,ay:by,x:bx,y:by,w:14,h:10,ph:Math.random()*6,ph0:(Math.random()-0.5)*1.5,bOff:(Math.random()-0.5)*100,off:0,st:'hover',cd:1.5+Math.random()*2,resp:0,carry:null,dead:false,sum:true});
  }
  for(let i=0;i<2;i++){
   const fromLeft=Math.random()<0.5;
-  enemies.push({t:'z',tz:true,x0:0,x:fromLeft?-10:LEVW+10,vx:(fromLeft?1:-1)*(35+Math.random()*30),y:24,w:28,h:36,dead:false,hasHead:true,thr:1+Math.random()*2,regrow:0,spit:9});
+  enemies.push({t:'z',tz:true,x0:0,x:fromLeft?-10:LEVW+10,vx:(fromLeft?1:-1)*(35+Math.random()*30),y:42,w:14,h:18,dead:false,hasHead:true,thr:1+Math.random()*2,regrow:0,spit:9});
  }
  tzN+=2;
 }
@@ -161,7 +161,7 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(['ArrowLeft','ArrowRight','Arro
 addEventListener('keyup',e=>keys[e.code]=0);
 
 function hurtPlayer(fromX){
- P.hp--;P.inv=1.2;P.vy=-180;P.x+=(P.x<fromX?-1:1)*20;sfx('hurt');
+ P.hp--;P.inv=1.2;P.vy=-180;P.x+=(P.x<fromX?-1:1)*14;sfx('hurt');
  if(P.hp<=0)die();
 }
 function die(){saveRecord(score,playT);stopMusic();state='dead';}
@@ -239,26 +239,26 @@ function update(dt){
  const s=Math.min(W/640,H/360),vw=W/s;
  let mx=(input.right?1:0)-(input.left?1:0);
  if(P.atk>0)mx=0;
- P.vx=mx*200;if(mx)P.dir=mx;
- if(input.jump&&!P.jh&&P.onG){P.vy=-465;P.onG=false;sfx('jump');}
+ P.vx=mx*165;if(mx)P.dir=mx;
+ if(input.jump&&!P.jh&&P.onG){P.vy=-445;P.onG=false;sfx('jump');}
  if(!input.jump&&P.vy<-140)P.vy=-140;
  P.jh=input.jump;
  if(input.whip&&!P.wh){
   P.chargeT=0;
-  if(P.head){P.head=false;proj.push({t:'head',st:'fly',x:P.x+14+P.dir*12,y:P.y+8,w:10,h:10,vx:P.dir*380,vy:-300,pgood:true,noHit:0});sfx('throw');}
+  if(P.head){P.head=false;proj.push({t:'head',st:'fly',x:P.x+7+P.dir*8,y:P.y+2,w:10,h:10,vx:P.dir*380,vy:-300,pgood:true,noHit:0});sfx('throw');}
   else if(P.weapon==='whip'||P.ammo<=0){P.weapon='whip';if(P.atk<=0){P.atk=0.32;sfx('whip');}}
   else{
    P.ammo--;sfx('throw');
-   if(P.weapon==='knife')proj.push({t:'knife',x:P.x+14+P.dir*16,y:P.y+16,vx:P.dir*420,vy:0,w:16,h:4});
-   else if(P.weapon==='axe')proj.push({t:'axe',x:P.x+14,y:P.y+10,vx:P.dir*150,vy:-330,w:12,h:12,rot:0});
-   else proj.push({t:'water',x:P.x+14+P.dir*12,y:P.y+12,vx:P.dir*60,vy:-40,w:8,h:10});
+   if(P.weapon==='knife')proj.push({t:'knife',x:P.x+7+P.dir*10,y:P.y+8,vx:P.dir*420,vy:0,w:16,h:4});
+   else if(P.weapon==='axe')proj.push({t:'axe',x:P.x+7,y:P.y+4,vx:P.dir*150,vy:-330,w:12,h:12,rot:0});
+   else proj.push({t:'water',x:P.x+7+P.dir*8,y:P.y+6,vx:P.dir*60,vy:-40,w:8,h:10});
    if(P.ammo<=0)P.weapon='whip';
   }
  }
  P.wh=input.whip;
  if(input.whip)P.chargeT+=dt;
  else{
-  if(P.chargeT>=0.55&&P.ammo>0&&!P.head){P.ammo--;proj.push({t:'fwhip',x:P.x+14+P.dir*20,y:P.y+18,vx:P.dir*430,vy:0,w:56,h:14,life:0.6,dmg3:3});sfx('charged');}
+  if(P.chargeT>=0.55&&P.ammo>0&&!P.head){P.ammo--;proj.push({t:'fwhip',x:P.x+7+P.dir*12,y:P.y+9,vx:P.dir*430,vy:0,w:36,h:10,life:0.6,dmg3:3});sfx('charged');}
   P.chargeT=0;
  }
  if(P.atk>0)P.atk-=dt;
@@ -357,7 +357,7 @@ function update(dt){
     if(Math.abs(P.x-e.x)<240){e.st='rising';e.rise=0;sfx('throw');}
    }else if(e.st==='rising'){
     e.rise+=dt;
-    if(e.rise>=0.9){e.st='walk';e.y=294;e.thr=1.5;}
+    if(e.rise>=0.9){e.st='walk';e.y=312;e.thr=1.5;}
     else e.y=330-e.h*(e.rise/0.9);
    }else{
     if(Math.abs(e.x-e.x0)>170)e.x=e.x0+Math.sign(e.x-e.x0)*170;
@@ -643,13 +643,13 @@ function update(dt){
    const a=vivos[i],b=vivos[j],c=vivos[k];
    if(cerca(a,b)&&cerca(a,c)&&cerca(b,c)){
     a.dead=b.dead=c.dead=true;a.resp=b.resp=c.resp=12;
-    enemies.push({t:'v',x:(a.x+b.x+c.x)/3-16,y:(a.y+b.y+c.y)/3,w:32,h:48,vx:0,vy:0,hp:3,dead:false,ground:false,dash:0,dcd:2.5,flash:0,wcd:0,big:false,spd:45,dashV:140});
+    enemies.push({t:'v',x:(a.x+b.x+c.x)/3-8,y:(a.y+b.y+c.y)/3,w:16,h:24,vx:0,vy:0,hp:3,dead:false,ground:false,dash:0,dcd:2.5,flash:0,wcd:0,big:false,spd:45,dashV:140});
     break outer;
    }
   }
  }
  if(P.atk>0.08){
-  const wb={x:P.dir>0?P.x+P.w:P.x-88,y:P.y+4,w:88,h:20};
+  const wb={x:P.dir>0?P.x+P.w:P.x-58,y:P.y+2,w:58,h:14};
   for(const e of enemies){
    if(e.dead)continue;
    if(e.t==='v'||e.t==='boss'||e.t==='death'){
@@ -1252,16 +1252,14 @@ function draw(){
  }
  for(const e of enemies){
   if(e.dead)continue;
-  const K={sk:2,b:2,owl:2}[e.t];
-  if(K){ctx.save();ctx.translate(e.x+e.w/2,e.y+e.h);ctx.scale(K,K);ctx.translate(-(e.x+e.w/(2*K)),-(e.y+e.h/K));}
   if(e.t==='z'){
-   const sw=Math.sin(T*9+e.x0)*2.5;
-   ctx.fillStyle='#3f6d35';ctx.fillRect(e.x+sw*0.6,e.y+10,28,26);
+   const sw=Math.sin(T*9+e.x0)*1.5;
+   ctx.fillStyle='#3f6d35';ctx.fillRect(e.x+sw*0.3,e.y+5,14,13);
    if(e.hasHead){
-    ctx.fillStyle='#578a4a';ctx.fillRect(e.x+6+sw*0.6,e.y,16,12);
-    ctx.fillStyle='#ff5544';ctx.fillRect(e.x+8+sw*0.6,e.y+4,4,3.2);ctx.fillRect(e.x+16+sw*0.6,e.y+4,4,3.2);
+    ctx.fillStyle='#578a4a';ctx.fillRect(e.x+3+sw*0.3,e.y,8,6);
+    ctx.fillStyle='#ff5544';ctx.fillRect(e.x+4+sw*0.3,e.y+2,2,1.6);ctx.fillRect(e.x+8+sw*0.3,e.y+2,2,1.6);
    }else{
-    ctx.fillStyle='#7a1f1f';ctx.fillRect(e.x+10+sw*0.6,e.y,8,8);
+    ctx.fillStyle='#7a1f1f';ctx.fillRect(e.x+5+sw*0.3,e.y,4,4);
    }
   }else if(e.t==='b'){
    const f=Math.sin(e.ph*2)*7;
@@ -1272,19 +1270,19 @@ function draw(){
    ctx.fillStyle='#ff2233';ctx.fillRect(e.x+5,e.y+3,1.6,1.6);ctx.fillRect(e.x+8,e.y+3,1.6,1.6);
   }else if(e.t==='gz'){
    if(e.st==='buried'){
-    ctx.fillStyle='#241c14';ctx.beginPath();ctx.ellipse(e.x+14,331,20,6,0,0,7);ctx.fill();
+    ctx.fillStyle='#241c14';ctx.beginPath();ctx.ellipse(e.x+7,331,10,3,0,0,7);ctx.fill();
    }else if(e.st==='rising'){
-    ctx.fillStyle='#241c14';ctx.beginPath();ctx.ellipse(e.x+14,331,22,7,0,0,7);ctx.fill();
-    ctx.save();ctx.beginPath();ctx.rect(e.x-8,e.y,44,330-e.y);ctx.clip();
-    ctx.fillStyle='#4a6a3a';ctx.fillRect(e.x+2,e.y+10,28,26);
-    ctx.fillStyle='#6a8a4a';ctx.fillRect(e.x+6,e.y,16,12);
-    ctx.fillStyle='#ff5544';ctx.fillRect(e.x+8,e.y+4,4,3.2);ctx.fillRect(e.x+16,e.y+4,4,3.2);
+    ctx.fillStyle='#241c14';ctx.beginPath();ctx.ellipse(e.x+7,331,11,3.5,0,0,7);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.rect(e.x-4,e.y,22,330-e.y);ctx.clip();
+    ctx.fillStyle='#4a6a3a';ctx.fillRect(e.x+1,e.y+5,12,13);
+    ctx.fillStyle='#6a8a4a';ctx.fillRect(e.x+3,e.y,8,6);
+    ctx.fillStyle='#ff5544';ctx.fillRect(e.x+4,e.y+2,2,1.6);ctx.fillRect(e.x+8,e.y+2,2,1.6);
     ctx.restore();
    }else{
-    const gsw=Math.sin(T*8+e.x0)*2.5;
-    ctx.fillStyle='#3f5d35';ctx.fillRect(e.x+gsw*0.6,e.y+10,28,26);
-    if(e.hasHead){ctx.fillStyle='#578a4a';ctx.fillRect(e.x+6+gsw*0.6,e.y,16,12);ctx.fillStyle='#ff5544';ctx.fillRect(e.x+8+gsw*0.6,e.y+4,4,3.2);ctx.fillRect(e.x+16+gsw*0.6,e.y+4,4,3.2);}
-    else{ctx.fillStyle='#7a1f1f';ctx.fillRect(e.x+10+gsw*0.6,e.y,8,8);}
+    const gsw=Math.sin(T*8+e.x0)*1.5;
+    ctx.fillStyle='#3f5d35';ctx.fillRect(e.x+gsw*0.3,e.y+5,14,13);
+    if(e.hasHead){ctx.fillStyle='#578a4a';ctx.fillRect(e.x+3+gsw*0.3,e.y,8,6);ctx.fillStyle='#ff5544';ctx.fillRect(e.x+4+gsw*0.3,e.y+2,2,1.6);ctx.fillRect(e.x+8+gsw*0.3,e.y+2,2,1.6);}
+    else{ctx.fillStyle='#7a1f1f';ctx.fillRect(e.x+5+gsw*0.3,e.y,4,4);}
    }
   }else if(e.t==='sk'){
    ctx.fillStyle=e.flash>0?'#fff':'#e8e4d8';
@@ -1454,7 +1452,6 @@ function draw(){
    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(e.x,e.y-6,16*k,3);
    ctx.fillStyle='#ff2233';ctx.fillRect(e.x,e.y-6,16*k*(e.hp/(e.big?6:3)),3);
   }
-  if(K)ctx.restore();
  }
  for(const pr of proj){
   if(pr.t==='knife'){
@@ -1501,7 +1498,6 @@ function draw(){
   ctx.fillStyle=q.c;ctx.fillRect(q.x,q.y,q.s,q.s);
  }
  ctx.globalAlpha=1;
- ctx.save();ctx.translate(P.x+P.w/2,P.y+P.h);ctx.scale(2,2);ctx.translate(-(P.x+7),-(P.y+22));
  if(!(P.inv>0&&Math.floor(T*12)%2)){
   ctx.fillStyle='#7a1f1f';ctx.fillRect(P.x+1,P.y+7,12,15);
   ctx.fillStyle='#e8c39e';ctx.fillRect(P.x+4,P.y+1,7,7);
@@ -1525,7 +1521,6 @@ function draw(){
   ctx.fillStyle='rgba(255,150,40,'+fl+')';
   for(let i=0;i<3;i++)ctx.fillRect(P.x+2+((T*97+i*37)%12),P.y-4-((T*61+i*23)%8),2,2);
  }
- ctx.restore();
  ctx.restore();
  if((stage===4||stage===5)&&lt>0){const la=Math.min(1,lt*5);ctx.fillStyle='rgba(200,210,255,'+(0.22*la)+')';ctx.fillRect(0,0,W,H);}
  if(stage===4||stage===5){
