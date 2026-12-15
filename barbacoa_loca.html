@@ -42,12 +42,12 @@ let spawnT=4,catT=14;
 let floaties=[],puffs=[];
 try{record=parseInt(localStorage.getItem('barbacoa_record')||'0')||0;}catch(e){}
 
-const INGS=['pollo','carne','fideos','huevo','agua','alga','harina','fresa','salchicha','fruta'];
-const INGN={pollo:'Pollo',carne:'Ternera',fideos:'Fideos',huevo:'Huevo',agua:'Agua',alga:'Alga',harina:'Harina',fresa:'Fresa',salchicha:'Salchicha',fruta:'Fruta'};
+const INGS=['pollo','carne','fideos','huevo','agua','alga','harina','fresa','salchicha','fruta','caca'];
+const INGN={pollo:'Pollo',carne:'Ternera',fideos:'Fideos',huevo:'Huevo',agua:'Agua',alga:'Alga',harina:'Harina',fresa:'Fresa',salchicha:'Salchicha',fruta:'Fruta',caca:'Caca'};
 const POTR={};POTR['fideos,huevo']='ramen';POTR['fideos,huevo,alga']='ramen';
 POTR['agua,alga']='sopa';POTR['agua,alga,huevo']='sopa';POTR['agua,huevo']='sopa';POTR['fruta,fruta']='frutas';
 const OVENR={};OVENR['fresa,harina']='tarta';
-const GRILLD={pollo:'pollo',carne:'ternera',salchicha:'salchichas'};
+const GRILLD={pollo:'pollo',carne:'ternera',salchicha:'salchichas',caca:'caca'};
 const TIPOS=['pirata','vaquero','indio','perro','anciano','nino','policia','obrero','empresario','basket','bailarina','dragon'];
 let comboDia='tarta';
 
@@ -93,7 +93,7 @@ function layout(){
  L.pantry={x:8,y:L.wood.y+52,w:KX-16,h:H*0.27};
  L.pcells=[];
  const pc=Math.min(52,(KX-24)/3),py=(L.pantry.h-20)/4;
- for(let i=0;i<10;i++){
+ for(let i=0;i<11;i++){
   const cx=L.pantry.x+12+(i%3)*pc, cy=L.pantry.y+16+Math.floor(i/3)*py;
   L.pcells.push({k:INGS[i],x:cx,y:cy,s:pc*0.52,cx:cx+pc/2,cy:cy+py/2,r:Math.min(pc,py)*0.42});
  }
@@ -121,6 +121,18 @@ cv.addEventListener('pointerdown',e=>{
  const x=e.clientX,y=e.clientY;
  // gato
  if(cat.on&&cat.st!=='flee'&&Math.hypot(x-cat.x,y-cat.y)<34){shooCat();return;}
+ // servir: toca al cliente al que quieres llevar el plato
+ if(waiter.dish||pass.dish){
+  let hit=-1,hd=1e9;
+  for(let i=0;i<4;i++)for(const c of tables[i].custs){
+   if(c.st==='wait'){const sp=seatPos(i,c.seat);
+    const d=Math.hypot(x-sp[0],y-(sp[1]-25));
+    if(d<60&&d<hd){hd=d;hit=i;}}}
+  if(hit>=0){
+   if(pass.dish){waiter.dish=pass.dish;pass.dish=null;waiter.trip=Math.random()<0.13;waiter.fallT=0.6;}
+   waiter.tg=hit;waiter.st='walk';waiter.holdT=0;return;
+  }
+ }
  // cocina
  if(x<KX){
   for(const c of L.pcells){if(Math.hypot(x-c.cx,y-c.cy)<c.r+6){tapIng(c.k);return;}}
@@ -138,7 +150,7 @@ function tapIng(k){hand={t:'ing',k};}
 function tapGrill(i){
  const s=grill[i];
  if(!hand&&s.k){const stg=s.t<6?'raw':s.t<9.5?'ready':'burnt';hand={t:'dish',k:GRILLD[s.k]||s.k,st:stg};grill[i]={k:null,t:0};return;}
- if(hand&&hand.t==='ing'&&(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha')&&!s.k){grill[i]={k:hand.k,t:0};hand=null;}
+ if(hand&&hand.t==='ing'&&(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca')&&!s.k){grill[i]={k:hand.k,t:0};hand=null;}
 }
 function tapPot(){
  if(!hand&&pot.out){hand={t:'dish',k:pot.out,st:'ready'};pot.out=null;return;}
@@ -204,13 +216,13 @@ function updCustomers(dt){
   if(free.length>0){
    const ti=free[Math.floor(Math.random()*free.length)];
    const seat=tables[ti].custs.length;
-   const maxpat=42+Math.random()*10;
+   const maxpat=42+Math.random()*10-Math.min(18,score/200);
    const c={ti,seat,st:'in',x:L.door.x,y:L.door.y,ord:orderPool(),pat:maxpat,maxpat:maxpat,
      tipo:TIPOS[Math.floor(Math.random()*TIPOS.length)],eatT:0,mood:''};
    customers.push(c);
    tables[ti].custs.push(c);
   }
-  spawnT=Math.max(4,11-streak*0.5)+Math.random()*5;
+  spawnT=Math.max(3,10-streak*0.5)+Math.random()*4;
  }
  for(let i=customers.length-1;i>=0;i--){
   const c=customers[i],sp=seatPos(c.ti,c.seat);
@@ -236,6 +248,19 @@ function serveAt(ti,dish){
  const tp=L.tpos[ti];
  const waiting=tables[ti].custs.filter(c=>c.st==='wait');
  if(waiting.length>0){
+  if(dish.k==='caca'){
+   let w=waiting[0];for(const c of waiting)if(c.pat<w.pat)w=c;
+   if(w.tipo==='perro'){
+    w.st='eat';w.eatT=8;w.mood='happy';score+=150;
+    floaties.push({x:tp[0],y:tp[1]-34,txt:'+150',c:'#ffe060',t:1.2,s:17});
+    floaties.push({x:tp[0],y:tp[1]-52,txt:'\u00a1Guau, caca!',c:'#ffd060',t:1.5,s:15});
+   }else{
+    w.mood='angry';w.st='leave';removeCust(w);rep-=2;streak=0;
+    floaties.push({x:tp[0],y:tp[1]-34,txt:'\ud83e\udd22',c:'#8a5a30',t:1.6,s:20});
+    floaties.push({x:tp[0],y:tp[1]-54,txt:'\u00a1ASQUEROSO!',c:'#ff6050',t:1.4,s:14});
+   }
+   return;
+  }
   const m=dish.st==='ready'?waiting.find(c=>c.ord===dish.k):null;
   if(m){
    let pts=100+Math.min(200,streak*25);
@@ -262,25 +287,10 @@ function updWaiter(dt){
   if(pass.dish){
    waiter.dish=pass.dish;pass.dish=null;
    waiter.trip=Math.random()<0.13;waiter.fallT=0.6;
-   const waiting=[];
-   for(let i=0;i<4;i++)if(tables[i].custs.some(c=>c.st==='wait'))waiting.push(i);
-   let tg=-1;
-   if(waiting.length>0){
-    if(Math.random()<0.18){tg=waiting[Math.floor(Math.random()*waiting.length)];}
-    else{let best=waiting[0];
-     for(const i of waiting){const w0=tables[i].custs.find(c=>c.st==='wait');if(w0.pat<tables[best].custs.find(c=>c.st==='wait').pat)best=i;}
-     tg=best;}
-   }
-   waiter.tg=tg;waiter.st=tg>=0?'walk':'hold';waiter.holdT=0;
-  }else if(cat.on&&cat.st!=='flee'&&Math.random()<dt*0.5){
-   waiter.st='chase';
+   waiter.st='hold';waiter.holdT=0;waiter.tg=-1;
   }
  }else if(waiter.st==='hold'){
   waiter.holdT+=dt;
-  const waiting=[];
-  for(let i=0;i<4;i++)if(tables[i].custs.some(c=>c.st==='wait'))waiting.push(i);
-  if(waiting.length>0){waiter.tg=waiting[0];waiter.st='walk';}
-  else if(waiter.holdT>5){pass.dish=waiter.dish;waiter.dish=null;waiter.st='idle';}
  }else if(waiter.st==='walk'){
   const tp=L.tpos[waiter.tg];
   const mx=tp[0],my=tp[1]+14;
@@ -330,7 +340,7 @@ function updCat(dt){
  if(cat.st==='walk'){
   const d=Math.hypot(cat.tx-cat.x,cat.ty-cat.y);
   cat.x+=(cat.tx-cat.x)/d*dt*46;cat.y+=(cat.ty-cat.y)/d*dt*46;
-  if(d<4){cat.st='steal';cat.t=2.4;}
+  if(d<4){cat.st='steal';cat.t=4.5;}
  }else if(cat.st==='steal'){
   cat.t-=dt;
   if(cat.t<=0){
@@ -400,6 +410,15 @@ function drawIng(k,x,y,s){
   ctx.fillStyle='#3ca048';ctx.beginPath();ctx.ellipse(3,-6,3.5,1.8,-0.5,0,7);ctx.fill();
   ctx.strokeStyle='#7a4020';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(1,-8);ctx.stroke();
   ctx.fillStyle='#ff9098';ctx.beginPath();ctx.ellipse(-2.5,-1.5,2,3,0.4,0,7);ctx.fill();
+ }else if(k==='caca'){
+  ctx.fillStyle='#7a4a22';
+  ctx.beginPath();ctx.ellipse(0,4,8,4,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,0,6,3.5,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,-4,4,3,0,0,7);ctx.fill();
+  ctx.fillStyle='#5c3418';ctx.beginPath();ctx.ellipse(-1.5,-5,1.6,1.2,0.4,0,7);ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(6,-7,2,0,7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(6,-7);ctx.lineTo(8,-9);ctx.stroke();
  }
  ctx.restore();
 }
@@ -447,6 +466,14 @@ function drawDish(k,x,y,s,st){
   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,3,10,4,0,0,7);ctx.fill();
   const cs=['#e8304a','#f0c030','#5cd84a','#e07820'];
   for(let i=0;i<4;i++){ctx.fillStyle=cs[i];ctx.beginPath();ctx.arc(-5+i*3.4,-1-(i%2)*3,3,0,7);ctx.fill();}
+ }else if(k==='caca'){
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,3,10,4,0,0,7);ctx.fill();
+  ctx.fillStyle='#7a4a22';
+  ctx.beginPath();ctx.ellipse(0,1,7,4,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,-3,4.5,3,0,0,7);ctx.fill();
+  ctx.strokeStyle='#5c9c48';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(4,-8);ctx.quadraticCurveTo(6,-10,4,-12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(7,-7);ctx.quadraticCurveTo(9,-9,7,-11);ctx.stroke();
  }else{
   ctx.fillStyle='#8a8078';ctx.beginPath();ctx.ellipse(0,1,9,5.5,0,0,7);ctx.fill();
   ctx.fillStyle='#666';ctx.beginPath();ctx.ellipse(-3,-1,2.5,1.6,0,0,7);ctx.fill();
@@ -569,7 +596,7 @@ function drawKitchen(){
  }
  // brillos: donde se puede tocar lo que llevas
  if(hand&&hand.t==='ing'){
-  if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'){
+  if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca'){
    if(!grill[0].k||!grill[1].k){for(let i=0;i<2;i++)if(!grill[i].k)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ffe060');}
    else{for(let i=0;i<2;i++)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ff6050');}
   }
@@ -580,12 +607,13 @@ function drawKitchen(){
  // pista paso a paso
  let hint='';
  if(hand&&hand.t==='ing'){
-  if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha')hint=(grill[0].k&&grill[1].k)?'Brasa llena! Toca la comida y saca algo':'Toca un hueco libre de la brasa';
+  if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca')hint=(grill[0].k&&grill[1].k)?'Brasa llena! Toca la comida y saca algo':'Toca un hueco libre de la brasa';
   else if(hand.k==='harina'||hand.k==='fresa')hint='Toca el horno para echarlo';
   else hint='Toca la olla para echarlo';
  }
  else if(hand&&hand.t==='dish')hint='Toca el mostrador para sacarlo';
- else if(pass.dish)hint='El camarero lo lleva... sigue cocinando!';
+ else if(cat.on&&cat.st==='steal')hint='\u00a1Toca a Sim\u00f3n para echarlo!';
+ else if(pass.dish||waiter.st==='hold'&&waiter.dish)hint='Toca al cliente al que quieras servir!';
  else if(grill[0].k||grill[1].k)hint='Toca la comida cuando el anillo sea verde';
  else if(pot.out)hint='Toca la olla para coger el plato';
  else if(oven.out)hint='Toca el horno para coger el plato';
