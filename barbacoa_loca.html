@@ -118,7 +118,7 @@ cv.addEventListener('pointerdown',e=>{
  if(cat.on&&cat.st!=='flee'&&Math.hypot(x-cat.x,y-cat.y)<34){shooCat();return;}
  // cocina
  if(x<KX){
-  for(const c of L.pcells){if(Math.hypot(x-c.cx,y-c.cy)<c.r){tapIng(c.k);return;}}
+  for(const c of L.pcells){if(Math.hypot(x-c.cx,y-c.cy)<c.r+6){tapIng(c.k);return;}}
   for(let i=0;i<2;i++){if(Math.hypot(x-L.slots[i].x,y-L.slots[i].y)<L.slots[i].r+8){tapGrill(i);return;}}
   if(Math.hypot(x-L.pot.x,y-L.pot.y)<L.pot.r+12){tapPot();return;}
   if(Math.hypot(x-L.ovenS.x,y-L.ovenS.y)<L.ovenS.r+12){tapOven();return;}
@@ -148,6 +148,7 @@ function tapPass(){
  if(hand&&hand.t==='dish'&&!pass.dish){pass.dish={k:hand.k,st:hand.st};hand=null;ring();}
 }
 function ring(){floaties.push({x:L.pass.x,y:L.pass.y-30,txt:'\uD83D\uDD14',c:'#ffd060',t:1.2,s:20});}
+function glow(x,y,r,c){const p=0.5+Math.sin(gameT*5)*0.5;ctx.strokeStyle=c;ctx.globalAlpha=0.35+p*0.55;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+4+p*3,0,7);ctx.stroke();ctx.globalAlpha=1;}
 function tapTrash(){
  if(hand){hand=null;return;}
  if(pot.out){pot.out=null;return;}
@@ -449,6 +450,7 @@ function drawKitchen(){
    const p=Math.min(1,gs.t/9.5);
    ctx.strokeStyle=stg==='burnt'?'#e04040':stg==='ready'?'#5cd84a':'#f0c060';
    ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.x,s.y,s.r+4,-1.57,-1.57+p*6.28);ctx.stroke();
+   if(stg==='ready')glow(s.x,s.y,s.r,'#5cd84a');
   }else{ctx.fillStyle='#333';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('+',s.x,s.y+5);}
  }
  // barra fuego
@@ -483,14 +485,17 @@ function drawKitchen(){
  ctx.fillStyle='#4a5060';ctx.beginPath();ctx.ellipse(L.pot.x,L.pot.y-2,L.pot.r*0.8,L.pot.r*0.4,0,0,7);ctx.fill();
  if(pot.items.length){ctx.fillStyle='#f0c060';ctx.beginPath();ctx.ellipse(L.pot.x,L.pot.y-2,L.pot.r*0.7,L.pot.r*0.32,0,0,7);ctx.fill();}
  if(pot.t>0&&pot.items.length){ctx.strokeStyle='#ffe060';ctx.lineWidth=3;ctx.beginPath();ctx.arc(L.pot.x,L.pot.y,L.pot.r+4,-1.57,-1.57+Math.min(1,pot.t/5)*6.28);ctx.stroke();}
- if(pot.out){drawDish(pot.out,L.pot.x,L.pot.y-26,18);ctx.strokeStyle='#5cd84a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(L.pot.x,L.pot.y-26,14,0,7);ctx.stroke();}
+ if(pot.out){drawDish(pot.out,L.pot.x,L.pot.y-26,18);glow(L.pot.x,L.pot.y-26,15,'#5cd84a');}
  // horno
  ctx.fillStyle='#705038';rr(L.ovenS.x-L.ovenS.r-6,L.ovenS.y-L.ovenS.r*0.9-4,L.ovenS.r*2+12,L.ovenS.r*1.8+8,6);ctx.fill();
  ctx.fillStyle='#1e1a16';rr(L.ovenS.x-L.ovenS.r,L.ovenS.y-L.ovenS.r*0.7,L.ovenS.r*2,L.ovenS.r*1.4,4);ctx.fill();
  ctx.fillStyle='#ff8830';ctx.fillRect(L.ovenS.x-L.ovenS.r+3,L.ovenS.y+L.ovenS.r*0.4,L.ovenS.r*2-6,3);
  if(oven.items.length){for(let i=0;i<oven.items.length;i++)drawIng(oven.items[i],L.ovenS.x+(i?8:-8),L.ovenS.y,14);}
  if(oven.t>0&&oven.items.length){ctx.strokeStyle='#ffe060';ctx.lineWidth=3;ctx.beginPath();ctx.arc(L.ovenS.x,L.ovenS.y-L.ovenS.r*0.7-8,10,-1.57,-1.57+Math.min(1,oven.t/4)*6.28);ctx.stroke();}
- if(oven.out){drawDish(oven.out,L.ovenS.x,L.ovenS.y-30,18);ctx.strokeStyle='#5cd84a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(L.ovenS.x,L.ovenS.y-30,14,0,7);ctx.stroke();}
+ if(oven.out){drawDish(oven.out,L.ovenS.x,L.ovenS.y-30,18);glow(L.ovenS.x,L.ovenS.y-30,15,'#5cd84a');}
+ // recetas mini (dibujos, sin letras)
+ drawIng('fideos',L.pot.x-12,L.pot.y-L.pot.r-11,10);drawIng('huevo',L.pot.x+1,L.pot.y-L.pot.r-11,10);
+ drawIng('harina',L.ovenS.x-13,L.ovenS.y-L.ovenS.r-13,10);drawIng('fresa',L.ovenS.x,L.ovenS.y-L.ovenS.r-13,10);
  // vitrina
  const vx=L.vit[0].x,vy0=L.vit[0].y;
  ctx.fillStyle='#3a3a44';rr(vx-26,vy0-24,52,L.stations.h-30,5);ctx.fill();
@@ -512,7 +517,24 @@ function drawKitchen(){
   if(hand.t==='ing')drawIng(hand.k,hx,hy-3,26);
   else drawDish(hand.k,hx,hy-3,26,hand.st);
  }
- ctx.textAlign='left';
+ // brillos: donde se puede tocar lo que llevas
+ if(hand&&hand.t==='ing'){
+  if(hand.k==='pollo'||hand.k==='carne'){for(let i=0;i<2;i++)if(!grill[i].k)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ffe060');}
+  else if(hand.k==='fideos'||hand.k==='huevo'||hand.k==='agua'||hand.k==='alga'){if(pot.items.length<3)glow(L.pot.x,L.pot.y,L.pot.r,'#ffe060');}
+  else if(hand.k==='harina'||hand.k==='fresa'){if(oven.items.length<2)glow(L.ovenS.x,L.ovenS.y,L.ovenS.r,'#ffe060');}
+ }
+ if(hand&&hand.t==='dish'&&!pass.dish)glow(L.pass.x,L.pass.y-16,22,'#ffe060');
+ // pista paso a paso
+ let hint='';
+ if(hand&&hand.t==='ing')hint='Toca la brasa, la olla o el horno';
+ else if(hand&&hand.t==='dish')hint='Toca el mostrador para sacarlo';
+ else if(pass.dish)hint='El camarero lo lleva... sigue cocinando!';
+ else if(grill[0].k||grill[1].k)hint='Toca la comida cuando el anillo sea verde';
+ else if(pot.out)hint='Toca la olla para coger el plato';
+ else if(oven.out)hint='Toca el horno para coger el plato';
+ else hint='Toca un ingrediente de la despensa';
+ ctx.fillStyle='rgba(0,0,0,0.55)';rr(6,H-80,KX-12,22,8);ctx.fill();
+ ctx.fillStyle='#ffe9b0';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(hint,KX/2,H-65);ctx.textAlign='left';
 }
 function drawRestaurant(){
  const r=L.rest;
