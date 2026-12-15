@@ -137,11 +137,19 @@ function tapGrill(i){
 }
 function tapPot(){
  if(!hand&&pot.out){hand={t:'dish',k:pot.out,st:'ready'};pot.out=null;return;}
- if(hand&&hand.t==='ing'&&pot.items.length<3){pot.items.push(hand.k);hand=null;pot.t=0;pot.out=null;}
+ if(hand&&hand.t==='ing'){
+  if(hand.k!=='fideos'&&hand.k!=='huevo'&&hand.k!=='agua'&&hand.k!=='alga'){
+   floaties.push({x:L.pot.x,y:L.pot.y-42,txt:'ahi no!',c:'#ff8060',t:1,s:14});return;}
+  if(pot.items.length<3){pot.items.push(hand.k);hand=null;pot.t=0;pot.out=null;}
+ }
 }
 function tapOven(){
  if(!hand&&oven.out){hand={t:'dish',k:oven.out,st:'ready'};oven.out=null;return;}
- if(hand&&hand.t==='ing'&&oven.items.length<2){oven.items.push(hand.k);hand=null;oven.t=0;oven.out=null;}
+ if(hand&&hand.t==='ing'){
+  if(hand.k!=='harina'&&hand.k!=='fresa'){
+   floaties.push({x:L.ovenS.x,y:L.ovenS.y-46,txt:'ahi no!',c:'#ff8060',t:1,s:14});return;}
+  if(oven.items.length<2){oven.items.push(hand.k);hand=null;oven.t=0;oven.out=null;}
+ }
 }
 function tapPass(){
  if(!hand&&pass.dish){hand={t:'dish',k:pass.dish.k,st:pass.dish.st};pass.dish=null;return;}
@@ -367,13 +375,17 @@ function drawIng(k,x,y,s){
  }
  ctx.restore();
 }
-const DISH_ING={ramen:['fideos','huevo','alga'],sopa:['agua','alga'],tarta:['harina','fresa']};
+const DISH_ING={pollo:['pollo'],ternera:['carne'],ramen:['fideos','huevo','alga'],sopa:['agua','alga'],tarta:['harina','fresa']};
 function drawDish(k,x,y,s,st){
  ctx.save();ctx.translate(x,y);const u=s/20;ctx.scale(u,u);
  const raw=st==='raw',burnt=st==='burnt';
  if(k==='pollo'||k==='ternera'){
-  const c1=k==='pollo'?(burnt?'#302018':raw?'#f0e0c8':'#e8a04c'):(burnt?'#281814':raw?'#d88888':'#a04830');
-  ctx.fillStyle=c1;ctx.beginPath();ctx.ellipse(-3,-2,8,6,-0.4,0,7);ctx.fill();
+  const c1=k==='pollo'?(burnt?'#302018':raw?'#f0e0c8':'#e8a04c'):(burnt?'#281814':raw?'#d88888':'#9c442c');
+  ctx.fillStyle=c1;ctx.beginPath();ctx.ellipse(-2,-2,9.5,5.5,-0.25,0,7);ctx.fill();
+  if(!raw&&!burnt&&k==='ternera'){
+   ctx.strokeStyle='#5c2418';ctx.lineWidth=1.4;
+   for(let i=-1;i<2;i++){ctx.beginPath();ctx.moveTo(i*4-2,2);ctx.lineTo(i*4+2,-6);ctx.stroke();}
+  }
   if(!raw&&!burnt){ctx.fillStyle='rgba(255,255,255,0.35)';ctx.beginPath();ctx.ellipse(-5,-4,3,2,-0.4,0,7);ctx.fill();}
   ctx.fillStyle='#fff';ctx.fillRect(4,2,3,4);ctx.fillRect(7,2,3,4);
  }else if(k==='ramen'||k==='sopa'){
@@ -519,14 +531,21 @@ function drawKitchen(){
  }
  // brillos: donde se puede tocar lo que llevas
  if(hand&&hand.t==='ing'){
-  if(hand.k==='pollo'||hand.k==='carne'){for(let i=0;i<2;i++)if(!grill[i].k)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ffe060');}
+  if(hand.k==='pollo'||hand.k==='carne'){
+   if(!grill[0].k||!grill[1].k){for(let i=0;i<2;i++)if(!grill[i].k)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ffe060');}
+   else{for(let i=0;i<2;i++)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ff6050');}
+  }
   else if(hand.k==='fideos'||hand.k==='huevo'||hand.k==='agua'||hand.k==='alga'){if(pot.items.length<3)glow(L.pot.x,L.pot.y,L.pot.r,'#ffe060');}
   else if(hand.k==='harina'||hand.k==='fresa'){if(oven.items.length<2)glow(L.ovenS.x,L.ovenS.y,L.ovenS.r,'#ffe060');}
  }
  if(hand&&hand.t==='dish'&&!pass.dish)glow(L.pass.x,L.pass.y-16,22,'#ffe060');
  // pista paso a paso
  let hint='';
- if(hand&&hand.t==='ing')hint='Toca la brasa, la olla o el horno';
+ if(hand&&hand.t==='ing'){
+  if(hand.k==='pollo'||hand.k==='carne')hint=(grill[0].k&&grill[1].k)?'Brasa llena! Toca la comida y saca algo':'Toca un hueco libre de la brasa';
+  else if(hand.k==='harina'||hand.k==='fresa')hint='Toca el horno para echarlo';
+  else hint='Toca la olla para echarlo';
+ }
  else if(hand&&hand.t==='dish')hint='Toca el mostrador para sacarlo';
  else if(pass.dish)hint='El camarero lo lleva... sigue cocinando!';
  else if(grill[0].k||grill[1].k)hint='Toca la comida cuando el anillo sea verde';
