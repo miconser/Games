@@ -16,6 +16,36 @@ const W=800,H=600;
 const HOUSES=[{spd:130},{spd:158},{spd:185}];
 const GIFT_POS=[[350,175],[412,160],[382,215]];
 const WALLS=[[W/2,8,W,16],[W/2,H-8,W,16],[8,H/2,16,H],[W-8,H/2,16,H],[472,180,16,360],[472,510,16,148]];
+const BLOCKERS=[[464,0,16,360],[464,436,16,148],[135,406,150,48],[47,185,26,110],[339,90,86,120]];
+function segsIntersect(x1,y1,x2,y2,x3,y3,x4,y4){
+ const d=(x2-x1)*(y4-y3)-(y2-y1)*(x4-x3);
+ if(!d)return false;
+ const t=((x3-x1)*(y4-y3)-(y3-y1)*(x4-x3))/d;
+ const u=((x3-x1)*(y2-y1)-(y3-y1)*(x2-x1))/d;
+ return t>0&&t<1&&u>0&&u<1;
+}
+function losBlocked(x1,y1,x2,y2){
+ for(const b of BLOCKERS){
+  const rx1=b[0],ry1=b[1],rx2=b[0]+b[2],ry2=b[1]+b[3];
+  if(x1>rx1&&x1<rx2&&y1>ry1&&y1<ry2&&x2>rx1&&x2<rx2&&y2>ry1&&y2<ry2)return true;
+  if(segsIntersect(x1,y1,x2,y2,rx1,ry1,rx2,ry1))return true;
+  if(segsIntersect(x1,y1,x2,y2,rx2,ry1,rx2,ry2))return true;
+  if(segsIntersect(x1,y1,x2,y2,rx2,ry2,rx1,ry2))return true;
+  if(segsIntersect(x1,y1,x2,y2,rx1,ry2,rx1,ry1))return true;
+ }
+ return false;
+}
+function beep(f,d,type,vol){
+ try{
+  beep.ac=beep.ac||new (window.AudioContext||window.webkitAudioContext)();
+  const ac=beep.ac,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'square';o.frequency.value=f;
+  g.gain.setValueAtTime(vol||0.07,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d);
+  o.connect(g);g.connect(ac.destination);
+  o.start();o.stop(ac.currentTime+d);
+ }catch(e){}
+}
 
 class Calle extends Phaser.Scene{
  constructor(){super('calle');}
@@ -101,6 +131,8 @@ class Casa extends Phaser.Scene{
   this.physics.add.existing(this.tv,true);
   this.add.rectangle(66,240,10,90,0x4488cc).setDepth(2);
   this.door=this.add.rectangle(720,574,68,14,0x554466).setDepth(4);
+  this.hideTag=this.add.text(0,0,'\ud83e\udd25',{fontSize:'18px'}).setOrigin(0.5).setDepth(6).setVisible(false);
+  this.doorLit=false;
   this.gifts=[];
   const gc=[0xd94343,0x43a04d,0x4273d9];
   GIFT_POS.forEach((p,i)=>{
@@ -127,7 +159,7 @@ class Casa extends Phaser.Scene{
   this.mischT=5+Math.random()*4;
   this.hud=this.add.text(14,10,'',{fontFamily:'sans-serif',fontSize:'22px',color:'#ffffff'}).setDepth(20);
   this.hud2=this.add.text(W-14,10,'',{fontFamily:'sans-serif',fontSize:'20px',color:'#ffd060'}).setDepth(20).setOrigin(1,0);
-  this.info=this.add.text(W/2,H-14,'Roba los 3 regalos y sal. Ojo: Simón hará trastadas y traerá ruido...',{fontFamily:'sans-serif',fontSize:'15px',color:'#b8aed6'}).setDepth(20).setOrigin(0.5);
+  this.info=this.add.text(W/2,H-14,'Roba los 3 regalos y sal. Escóndete tras el sofá, la tele o el árbol: no te verán a través',{fontFamily:'sans-serif',fontSize:'15px',color:'#b8aed6'}).setDepth(20).setOrigin(0.5);
   this.tweens.add({targets:this.player,y:84,duration:800,ease:'Bounce.easeOut',onComplete:()=>{
    this.state='jugar';
    this.player.body.enable=true;
@@ -168,6 +200,7 @@ class Casa extends Phaser.Scene{
   this.scene.restart();
  }
  noise(x,y){
+  beep(150,0.3,'sawtooth',0.1);
   const ring=this.add.circle(x,y,12,0x000000,0).setStrokeStyle(4,0xffe08a,1).setDepth(7);
   this.tweens.add({targets:ring,scale:4.5,alpha:0,duration:700,ease:'Cubic.easeOut',onComplete:()=>ring.destroy()});
   const t=this.add.text(x,y-18,'¡CLAN!',{fontFamily:'sans-serif',fontSize:'16px',color:'#ffe08a',fontStyle:'bold'}).setOrigin(0.5).setDepth(7);
@@ -230,11 +263,13 @@ class Casa extends Phaser.Scene{
    g.y+=Math.sin(time/300+i)*0.15;
    if(Phaser.Math.Distance.Between(this.player.x,this.player.y,g.x,g.y)<26){
     this.taken++;
+    beep(880,0.12,'triangle',0.09);
     this.tweens.add({targets:g,y:10,alpha:0,scale:0.3,duration:300,onComplete:()=>g.destroy()});
     this.gifts.splice(i,1);
    }
   }
   if(this.taken===3){
+   if(!this.doorLit){this.doorLit=true;beep(520,0.15,'triangle',0.09);}
    this.door.setFillStyle(0x6fdc6f);
    if(Phaser.Math.Distance.Between(this.player.x,this.player.y,this.door.x,this.door.y-14)<48){
     this.won=true;this.endGame('¡Casa robada! 🎁','Toca para volver a la calle');
@@ -242,6 +277,7 @@ class Casa extends Phaser.Scene{
    }
   }
   this.coneG.clear();
+  this.hidden=false;
   for(const r of this.res){
    if(r.lookT>0){
     r.lookT-=dt;
@@ -268,9 +304,14 @@ class Casa extends Phaser.Scene{
    if(dist<26){this.won=false;this.endGame('¡Chocaste con un vecino! 👀','Toca para reintentar');return;}
    if(dist<150){
     const ang=Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(pdy,pdx)-this.faceAng(r)));
-    if(ang<0.62){this.won=false;this.endGame('¡Te ha visto! 👀','Toca para reintentar');return;}
+    if(ang<0.62){
+     if(losBlocked(r.obj.x,r.obj.y,this.player.x,this.player.y))this.hidden=true;
+     else{this.won=false;this.endGame('¡Te ha visto! 👀','Toca para reintentar');return;}
+    }
    }
   }
+  this.hideTag.setPosition(this.player.x,this.player.y-26).setVisible(this.hidden);
+  this.player.setAlpha(this.hidden?0.7:1);
  }
  placeFace(){
   const m=Math.hypot(this.pdir.x,this.pdir.y)||1;
@@ -291,6 +332,11 @@ class Casa extends Phaser.Scene{
  }
  endGame(t1,t2){
   this.state='fin';this.finT=this.time.now;
+  if(this.won){
+   beep(660,0.12,'triangle',0.09);
+   setTimeout(()=>beep(880,0.12,'triangle',0.09),130);
+   setTimeout(()=>beep(1040,0.22,'triangle',0.09),260);
+  }else beep(110,0.5,'sawtooth',0.12);
   this.coneG.setDepth(9);
   this.add.rectangle(W/2,H/2,W,H,0x000000,0.65).setDepth(10);
   this.add.text(W/2,H/2-40,t1,{fontFamily:'sans-serif',fontSize:'34px',color:'#ffffff',fontStyle:'bold'}).setDepth(11).setOrigin(0.5);
