@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Simón el Ladrón 🐱</title>
+<style>
+html,body{margin:0;padding:0;background:#0b0d1a;height:100%;touch-action:none;overscroll-behavior:none}
+canvas{display:block}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+</head>
+<body>
+<script>
+const W=800,H=600;
+const GIFT_POS=[[350,175],[412,160],[382,215]];
+const WALLS=[[W/2,8,W,16],[W/2,H-8,W,16],[8,H/2,16,H],[W-8,H/2,16,H],[472,180,16,360],[472,510,16,148]];
+
+class Casa extends Phaser.Scene{
+ constructor(){super('casa');}
+ create(){
+  this.house=this.registry.get('house')||1;
+  this.baseSpd=this.registry.get('spd')||150;
+  this.state='caer';
+  this.finT=0;
+  this.restarting=false;
+  this.won=false;
+  this.pdir={x:0,y:1};
+  this.res=[];
+  this.cameras.main.setBackgroundColor('#0b0d1a');
+  this.add.rectangle(W/2,H/2,W-32,H-32,0x3d3352);
+  this.add.rectangle(240,H/2,440,H-32,0x463a5e);
+  this.add.rectangle(632,H/2,288,H-32,0x3a3148);
+  this.wallRects=[];
+  for(const s of WALLS){
+   const r=this.add.rectangle(s[0],s[1],s[2],s[3],0x8a7ba6).setDepth(4);
+   this.physics.add.existing(r,true);
+   this.wallRects.push(r);
+  }
+  this.add.rectangle(132,30,68,44,0x8a4a30).setDepth(4);
+  this.add.rectangle(132,30,52,30,0x5c3018).setDepth(5);
+  const tree=this.add.graphics().setDepth(1);
+  tree.fillStyle(0x2e7d4f);tree.fillTriangle(382,88,336,196,428,196);
+  tree.fillStyle(0x3a9963);tree.fillTriangle(382,120,346,210,418,210);
+  tree.fillStyle(0xd9b23c);tree.fillCircle(382,150,7);tree.fillCircle(360,180,6);tree.fillCircle(404,178,6);
+  tree.fillStyle(0x6b4226);tree.fillRect(370,196,24,18);
+  this.sofa=this.add.rectangle(210,430,150,48,0x6b4a8a).setDepth(2);
+  this.physics.add.existing(this.sofa,true);
+  this.add.rectangle(210,410,150,12,0x8363a5).setDepth(2);
+  this.tv=this.add.rectangle(60,240,26,110,0x222222).setDepth(2);
+  this.physics.add.existing(this.tv,true);
+  this.add.rectangle(66,240,10,90,0x4488cc).setDepth(2);
+  this.door=this.add.rectangle(720,574,68,14,0x554466).setDepth(4);
+  this.gifts=[];
+  const gc=[0xd94343,0x43a04d,0x4273d9];
+  GIFT_POS.forEach((p,i)=>{
+   const g=this.add.rectangle(p[0],p[1],24,17,gc[i]).setDepth(2);
+   this.add.rectangle(p[0],p[1],24,4,0xf5e6c8).setDepth(2);
+   this.gifts.push(g);
+  });
+  this.player=this.add.rectangle(132,-40,22,22,0xbdb2c9).setDepth(3);
+  this.physics.add.existing(this.player);
+  this.player.body.enable=false;
+  this.earL=this.add.triangle(0,0,0,0,10,14,-10,14,0xbdb2c9).setDepth(3);
+  this.earR=this.add.triangle(0,0,0,0,10,14,-10,14,0xbdb2c9).setDepth(3);
+  this.nose=this.add.circle(0,0,4,0x2a2a2a).setDepth(3);
+  for(const r of this.wallRects)this.physics.add.collider(this.player,r);
+  this.physics.add.collider(this.player,this.sofa);
+  this.physics.add.collider(this.player,this.tv);
+  this.coneG=this.add.graphics().setDepth(1);
+  this.taken=0;
+  this.hud=this.add.text(14,10,'',{fontFamily:'sans-serif',fontSize:'22px',color:'#ffffff'}).setDepth(20);
+  this.hud2=this.add.text(W-14,10,'',{fontFamily:'sans-serif',fontSize:'20px',color:'#ffd060'}).setDepth(20).setOrigin(1,0);
+  this.info=this.add.text(W/2,H-14,'Cae por la chimenea, roba los 3 regalos y sal por la puerta. Que no te vean.',{fontFamily:'sans-serif',fontSize:'15px',color:'#b8aed6'}).setDepth(20).setOrigin(0.5);
+  this.tweens.add({targets:this.player,y:84,duration:800,ease:'Bounce.easeOut',onComplete:()=>{
+   this.state='jugar';
+   this.player.body.enable=true;
+   this.player.body.reset(132,84);
+   for(let i=0;i<8;i++){
+    const p=this.add.circle(132+(Math.random()*50-25),84+(Math.random()*20-10),3+Math.random()*4,0xcabb8a).setDepth(6);
+    this.tweens.add({targets:p,x:p.x+(Math.random()*60-30),y:p.y+(Math.random()*40-20),alpha:0,scale:0.2,duration:600,onComplete:()=>p.destroy()});
+   }
+   this.tweens.add({targets:this.info,alpha:0,delay:2500,duration:800});
+  }});
+  this.cursors=this.input.keyboard.createCursorKeys();
+  this.keys=this.input.keyboard.addKeys('W,A,S,D,SPACE,ENTER');
+  this.joy=null;
+  this.input.on('pointerdown',p=>{
+   if(this.state==='fin'&&this.time.now-this.finT>600){this.replay();return;}
+   this.joy={bx:p.x,by:p.y,x:p.x,y:p.y};
+  });
+  this.input.on('pointermove',p=>{if(this.joy){this.joy.x=p.x;this.joy.y=p.y;}});
+  this.input.on('pointerup',()=>{this.joy=null;});
+ }
+ mkRes(x1,y1,x2,y2,color,mul){
+  const r={obj:this.add.rectangle(x1,y1,24,30,color).setDepth(2),
+   pts:[{x:x1,y:y1},{x:x2,y:y2}],idx:1,pause:0,
+   face:{x:0,y:1},spd:this.baseSpd*mul};
+  this.res.push(r);
+ }
+ faceAng(r){return Math.atan2(r.face.y,r.face.x);}
+ replay(){
+  if(this.restarting)return;
+  this.restarting=true;
+  if(this.won){
+   this.registry.set('house',this.house+1);
+   this.registry.set('spd',Math.min(240,this.baseSpd*1.12));
+  }
+  this.scene.restart();
+ }
+ update(time,delta){
+  const dt=delta/1000;
+  this.hud.setText('🎁 '+this.taken+'/3');
+  this.hud2.setText('Casa '+this.house);
+  this.placeFace();
+  if(this.state==='caer')return;
+  if(this.state==='fin'){
+   this.coneG.clear();
+   for(const r of this.res)this.drawCone(r,0xff3344,0.35);
+   if(this.time.now-this.finT>600&&(this.input.activePointer.isDown||this.keys.SPACE.isDown||this.keys.ENTER.isDown))this.replay();
+   return;
+  }
+  let vx=0,vy=0;
+  if(this.joy){
+   let dx=this.joy.x-this.joy.bx,dy=this.joy.y-this.joy.by;
+   const m=Math.hypot(dx,dy);
+   if(m>10){
+    const k=Math.min(1,(m-10)/50);
+    vx=dx/m*k;vy=dy/m*k;
+   }
+  }
+  if(this.cursors.left.isDown||this.keys.A.isDown)vx=-1;
+  if(this.cursors.right.isDown||this.keys.D.isDown)vx=1;
+  if(this.cursors.up.isDown||this.keys.W.isDown)vy=-1;
+  if(this.cursors.down.isDown||this.keys.S.isDown)vy=1;
+  const pads=this.input.gamepad?this.input.gamepad.pad1:null;
+  if(pads&&pads.axes.length>1){
+   const ax=pads.axes[0].getValue(),ay=pads.axes[1].getValue();
+   if(Math.abs(ax)>0.2)vx=ax;
+   if(Math.abs(ay)>0.2)vy=ay;
+  }
+  const spd=175;
+  this.player.body.setVelocity(vx*spd,vy*spd);
+  if(vx||vy)this.pdir={x:vx,y:vy};
+  for(let i=this.gifts.length-1;i>=0;i--){
+   const g=this.gifts[i];
+   g.y+=Math.sin(time/300+i)*0.15;
+   if(Phaser.Math.Distance.Between(this.player.x,this.player.y,g.x,g.y)<26){
+    this.taken++;
+    this.tweens.add({targets:g,y:10,alpha:0,scale:0.3,duration:300,onComplete:()=>g.destroy()});
+    this.gifts.splice(i,1);
+   }
+  }
+  if(this.taken===3){
+   this.door.setFillStyle(0x6fdc6f);
+   if(Phaser.Math.Distance.Between(this.player.x,this.player.y,this.door.x,this.door.y-14)<48){
+    this.won=true;this.endGame('¡Casa robada! 🎁','Toca para colarte en la siguiente casa');
+    return;
+   }
+  }
+  this.coneG.clear();
+  for(const r of this.res){
+   const tgt=r.pts[r.idx];
+   if(r.pause>0){
+    r.pause-=dt;
+    r.face.x=Math.sin(time/300+r.obj.x)*0.3;
+    r.face.y=r.idx===1?1:-1;
+   }else{
+    const dx=tgt.x-r.obj.x,dy=tgt.y-r.obj.y,m=Math.hypot(dx,dy);
+    if(m<4){r.pause=1;r.idx=1-r.idx;}
+    else{
+     r.obj.x+=dx/m*r.spd*dt;r.obj.y+=dy/m*r.spd*dt;
+     r.face.x=dx/m;r.face.y=dy/m;
+    }
+   }
+   this.drawCone(r,0xff99aa,0.20);
+   const pdx=this.player.x-r.obj.x,pdy=this.player.y-r.obj.y;
+   const dist=Math.hypot(pdx,pdy);
+   if(dist<26){this.won=false;this.endGame('¡Chocaste con un vecino! 👀','Toca para reintentar');return;}
+   if(dist<150){
+    const ang=Math.abs(Phaser.Math.Angle.Wrap(Math.atan2(pdy,pdx)-this.faceAng(r)));
+    if(ang<0.62){this.won=false;this.endGame('¡Te ha visto! 👀','Toca para reintentar');return;}
+   }
+  }
+ }
+ placeFace(){
+  const m=Math.hypot(this.pdir.x,this.pdir.y)||1;
+  const fx=this.pdir.x/m,fy=this.pdir.y/m;
+  this.earL.setPosition(this.player.x-9+fx*3,this.player.y-13+fy*3);
+  this.earR.setPosition(this.player.x+9+fx*3,this.player.y-13+fy*3);
+  this.nose.setPosition(this.player.x+fx*11,this.player.y+fy*11+2);
+ }
+ drawCone(r,color,alpha){
+  const ang=this.faceAng(r);
+  this.coneG.fillStyle(color,alpha);
+  this.coneG.beginPath();
+  this.coneG.moveTo(r.obj.x,r.obj.y);
+  this.coneG.arc(r.obj.x,r.obj.y,150,ang-0.62,ang+0.62);
+  this.coneG.closePath();
+  this.coneG.fillPath();
+ }
+ endGame(t1,t2){
+  this.state='fin';this.finT=this.time.now;
+  this.coneG.setDepth(9);
+  this.add.rectangle(W/2,H/2,W,H,0x000000,0.65).setDepth(10);
+  this.add.text(W/2,H/2-40,t1,{fontFamily:'sans-serif',fontSize:'34px',color:'#ffffff',fontStyle:'bold'}).setDepth(11).setOrigin(0.5);
+  this.add.text(W/2,H/2+16,t2,{fontFamily:'sans-serif',fontSize:'19px',color:'#cfc6ea'}).setDepth(11).setOrigin(0.5);
+  this.player.body.setVelocity(0,0);
+ }
+}
+const config={type:Phaser.AUTO,parent:document.body,width:W,height:H,
+ backgroundColor:'#0b0d1a',physics:{default:'arcade'},
+ scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+ input:{gamepad:true},scene:[Casa]};
+new Phaser.Game(config);
+</script>
+</body>
+</html>
