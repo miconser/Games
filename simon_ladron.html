@@ -50,6 +50,13 @@ const TREE_POS=[[300,250],[620,145],[560,340]];
 const GIFT_OFF=[[-32,4],[32,-4],[0,22]];
 const CHIMNEY={x:132,y:30,landY:70};
 
+function getRecord(){
+  try{return +(localStorage.getItem('grinch_record')||0);}catch(e){return 0;}
+}
+function setRecord(v){
+  try{localStorage.setItem('grinch_record',''+v);}catch(e){}
+}
+
 function beep(scene,f,d,type,vol){
   try{
     const ac=scene.sound.context;
@@ -165,9 +172,13 @@ class Calle extends Phaser.Scene{
   constructor(){super('Calle');}
   create(){
     this.registry.set('robbed',this.registry.get('robbed')||[false,false,false]);
+    this.registry.set('stars',this.registry.get('stars')||[0,0,0]);
+    this.registry.set('score',this.registry.get('score')||0);
     const robbed=this.registry.get('robbed');
+    const stars=this.registry.get('stars');
     this.add.rectangle(W/2,H/2,W,H,0x1a2333);
     this.add.text(W/2,38,'🛣️ ELIGE UNA CASA',{fontFamily:'Arial',fontSize:'28px',fontStyle:'bold',color:'#ffd97a'}).setOrigin(0.5);
+    this.add.text(W-18,38,'🏆 '+getRecord(),{fontFamily:'Arial',fontSize:'20px',color:'#ffd97a'}).setOrigin(1,0.5);
     this.add.rectangle(W/2,H-30,W,24,0x3a3a4a);
     const hx=[200,400,600];
     const labels=['🏠','🏠','🏠'];
@@ -180,6 +191,10 @@ class Calle extends Phaser.Scene{
       this.add.text(x,318,'Casa '+(i+1),{fontFamily:'Arial',fontSize:'15px',color:'#cccccc'}).setOrigin(0.5);
       const hint=robbed[i]?'✔️ robada':HINTS[i];
       this.add.text(x,340,hint,{fontFamily:'Arial',fontSize:'14px',color:robbed[i]?'#77dd77':'#dddddd'}).setOrigin(0.5);
+      if(stars[i]>0){
+        const st='⭐'.repeat(stars[i])+'☆'.repeat(3-stars[i]);
+        this.add.text(x,362,st,{fontFamily:'Arial',fontSize:'15px',color:'#ffd97a'}).setOrigin(0.5);
+      }
       const zone=this.add.zone(x,230,150,150).setInteractive({useHandCursor:true});
       zone.on('pointerdown',()=>this.enter(i));
     }
@@ -225,6 +240,10 @@ class Casa extends Phaser.Scene{
     this.simonPh=0;
     this.mischT=5+Math.random()*5;
     this.misching=0;
+    this.score=0;
+    this.startTime=0;
+    this.wasSeen=false;
+    this.stepT=0;
     this.blockers=[];
 
     this.add.rectangle(W/2,H/2,W,H,0x111118);
@@ -340,13 +359,14 @@ class Casa extends Phaser.Scene{
       onComplete:()=>{
         this.player.body.enable=true;
         this.state='jugar';
+        this.startTime=this.time.now;
         this.simonLanded=true;
         beep(this,200,0.2,'sawtooth',0.1);
       }
     });
 
     // --- HUD ---
-    this.hud=this.add.text(W/2,14,'🎁 0/3  ·  '+cfg.name,{fontFamily:'Arial',fontSize:'22px',fontStyle:'bold',color:'#ffffff'}).setOrigin(0.5).setDepth(9).setShadow(2,2,'#000000');
+    this.hud=this.add.text(W/2,14,'🎁 0/3 · '+cfg.name+' · 0 pts',{fontFamily:'Arial',fontSize:'20px',fontStyle:'bold',color:'#ffffff'}).setOrigin(0.5).setDepth(9).setShadow(2,2,'#000000');
     this.add.text(W/2,H-22,'Roba los 3 regalos y vuelve a subir por la chimenea 🧹 · Suave=puntillas · Fuerte=correr (¡suena!) · Botón verde=saltar',{fontFamily:'Arial',fontSize:'14px',color:'#aaaaaa'}).setOrigin(0.5).setDepth(9);
     this.info=this.add.text(W/2,H-50,'',{fontFamily:'Arial',fontSize:'18px',fontStyle:'bold',color:'#ffd97a'}).setOrigin(0.5).setDepth(9);
 
@@ -506,6 +526,11 @@ class Casa extends Phaser.Scene{
     }
   }
 
+  floaty(x,y,txt,color){
+    const t=this.add.text(x,y,txt,{fontSize:'18px',color:color||'#ffffff'}).setOrigin(0.5).setDepth(7);
+    this.tweens.add({targets:t,y:t.y-18,alpha:0,duration:1100,onComplete:()=>t.destroy()});
+  }
+
   noise(px,py,radius,dur,resLook){
     for(const r of this.res){
       const d=Phaser.Math.Distance.Between(px,py,r.obj.x,r.obj.y);
@@ -513,15 +538,23 @@ class Casa extends Phaser.Scene{
         if(!r.awake&&d<radius*1.3){
           r.awake=true;
           r.lookT=2.5;
-          const t=this.add.text(r.obj.x,r.obj.y-30,'❗',{fontSize:'18px',color:'#ff5c5c'}).setOrigin(0.5).setDepth(7);
-          this.tweens.add({targets:t,y:t.y-10,alpha:0,duration:900,onComplete:()=>t.destroy()});
+          this.floaty(r.obj.x,r.obj.y-30,'❗','#ff5c5c');
+          beep(this,500,0.1,'square',0.06);
         }
       }
-      else if(d<radius)r.lookT=Math.max(r.lookT,dur);
+      else if(d<radius&&r.lookT<=0){
+        r.lookT=Math.max(r.lookT,dur);
+        this.floaty(r.obj.x,r.obj.y-30,'❓','#ffd97a');
+        beep(this,420,0.08,'square',0.05);
+      }
     }
     if(this.dog&&this.dog.mode==='home'){
       const d=Phaser.Math.Distance.Between(px,py,this.dog.obj.x,this.dog.obj.y);
-      if(d<radius*1.6)this.dog.mode='go';
+      if(d<radius*1.6){
+        this.dog.mode='go';
+        beep(this,220,0.09,'sawtooth',0.1);
+        this.time.delayedCall(140,()=>beep(this,180,0.11,'sawtooth',0.1));
+      }
     }
     this.soundRing(px,py,radius);
   }
@@ -548,11 +581,26 @@ class Casa extends Phaser.Scene{
     this.player.body.enable=false;
     beep(this,660,0.15);this.time.delayedCall(180,()=>beep(this,880,0.15));
     this.time.delayedCall(360,()=>beep(this,1040,0.25));
-    this.info.setText('¡Casa robada! 🎉').setColor('#9dff9d');
+    this.time.delayedCall(560,()=>beep(this,1320,0.3));
+    const elapsed=(this.time.now-this.startTime)/1000;
+    let stars=3;
+    if(this.wasSeen)stars--;
+    if(elapsed>75)stars--;
+    if(stars<1)stars=1;
+    const bonus=Math.max(0,Math.round(300-elapsed*3));
+    const pts=this.score+bonus+stars*50;
     const robbed=this.registry.get('robbed');
     robbed[this.houseIdx]=true;
     this.registry.set('robbed',robbed);
-    this.time.delayedCall(1800,()=>this.scene.start('Calle'));
+    const starsReg=this.registry.get('stars')||[0,0,0];
+    starsReg[this.houseIdx]=Math.max(starsReg[this.houseIdx]||0,stars);
+    this.registry.set('stars',starsReg);
+    const scoreReg=this.registry.get('score')||0;
+    const total=scoreReg+pts;
+    this.registry.set('score',total);
+    if(total>getRecord())setRecord(total);
+    this.info.setText('¡Casa robada! '+'⭐'.repeat(stars)+'☆'.repeat(3-stars)+'  +'+pts+' pts').setColor('#9dff9d');
+    this.time.delayedCall(2200,()=>this.scene.start('Calle'));
   }
 
   update(time,delta){
@@ -622,6 +670,11 @@ class Casa extends Phaser.Scene{
       this.lastDir.set(nx,ny);
       if(Math.abs(vx)>0.1)this.fdir=vx>0?1:-1;
       this.walkPh+=dt*(mode==='run'?14:mode==='tip'?5:9);
+      this.stepT-=dt;
+      if(this.stepT<=0){
+        this.stepT=mode==='run'?0.26:mode==='tip'?0.42:0.32;
+        beep(this,mode==='run'?95:70,0.035,'square',mode==='tip'?0.015:0.04);
+      }
       this.lastMoving=true;
       this.lastMode=mode;
       this.walkT+=dt;
@@ -675,8 +728,10 @@ class Casa extends Phaser.Scene{
         g.setData('taken',true);
         g.setVisible(false);
         this.taken++;
-        this.hud.setText('🎁 '+this.taken+'/3  ·  '+this.cfg.name);
-        beep(this,880,0.12);
+        this.score+=100;
+        this.hud.setText('🎁 '+this.taken+'/3 · '+this.cfg.name+' · '+this.score+' pts');
+        beep(this,880,0.1);
+        this.time.delayedCall(70,()=>beep(this,1320,0.12));
         if(this.taken===3){
           beep(this,520,0.2);
           this.info.setText('¡Saco lleno! Vuelve a la chimenea ⬆').setColor('#9dff9d');
@@ -733,7 +788,12 @@ class Casa extends Phaser.Scene{
         if(d<150&&!losBlocked(rx,ry,p.x,p.y,this.blockers)){
           const a2=Math.atan2(p.y-ry,p.x-rx);
           if((r.dir===1&&Math.cos(a2)>0)||(r.dir===-1&&Math.cos(a2)<0)){
-            if(this.z<6)r.lookT=1.2;
+            if(this.z<6){
+              r.lookT=1.2;
+              this.wasSeen=true;
+              this.floaty(r.obj.x,r.obj.y-30,'❗','#ff5c5c');
+              beep(this,700,0.09,'square',0.06);
+            }
           }
         }
       }else if(r.type==='wander'){
@@ -757,7 +817,12 @@ class Casa extends Phaser.Scene{
         if(d<150&&!losBlocked(rx,ry,p.x,p.y,this.blockers)){
           const a2=Math.atan2(p.y-ry,p.x-rx);
           if((r.dir===1&&Math.cos(a2)>0)||(r.dir===-1&&Math.cos(a2)<0)){
-            if(this.z<6)r.lookT=1.2;
+            if(this.z<6){
+              r.lookT=1.2;
+              this.wasSeen=true;
+              this.floaty(r.obj.x,r.obj.y-30,'❗','#ff5c5c');
+              beep(this,700,0.09,'square',0.06);
+            }
           }
         }
       }else if(r.type==='tv'){
@@ -773,7 +838,12 @@ class Casa extends Phaser.Scene{
         if(d<150&&!losBlocked(rx,ry,p.x,p.y,this.blockers)){
           const a2=Math.atan2(p.y-ry,p.x-rx);
           if((face===1&&Math.cos(a2)>0)||(face===-1&&Math.cos(a2)<0)){
-            if(this.z<6)r.lookT=1.5;
+            if(this.z<6){
+              r.lookT=1.5;
+              this.wasSeen=true;
+              this.floaty(r.obj.x,r.obj.y-30,'❗','#ff5c5c');
+              beep(this,700,0.09,'square',0.06);
+            }
           }
         }
       }else if(r.type==='sleep'){
