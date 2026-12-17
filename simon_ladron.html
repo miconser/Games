@@ -160,6 +160,8 @@ class Portada extends Phaser.Scene{
   constructor(){super('Portada');}
   preload(){
     this.load.image('caratula',CARATULA);
+    this.load.image('simonIdle','simon_idle.png');
+    this.load.image('simonRun','simon_run.png');
     this.load.on('loaderror',()=>{});
   }
   create(){
@@ -850,6 +852,12 @@ class Casa extends Phaser.Scene{
     // --- Simón el compinche ---
     this.simon={x:CHIMNEY.x+30,y:CHIMNEY.y+50};
     this.simonLanded=false;
+    this.simonSpr=null;
+    if(this.textures.exists('simonIdle')){
+      this.simonSpr=this.add.image(this.simon.x,this.simon.y,'simonIdle').setOrigin(0.5,1).setDepth(6);
+      this.simonPrevX=this.simon.x;
+      this.simonDir=1;
+    }
 
     // Caída por la chimenea
     this.tweens.add({
@@ -1845,6 +1853,23 @@ class Casa extends Phaser.Scene{
     if(this.roomba){cy+=Math.sin(this.time.now/60)*0.8;}
     else if(this.simonHop){cy-=Math.abs(Math.sin(this.time.now/140))*3;}
     if(this.misching>0){cx+=Math.sin(this.time.now/22)*3;}
+    if(this.simonSpr){
+      g.fillStyle(0x000000,0.2);
+      g.fillEllipse(cx,cy+2,20,5.5);
+      if(cx!==this.simonPrevX)this.simonDir=cx>this.simonPrevX?1:-1;
+      this.simonPrevX=cx;
+      const run=this.textures.exists('simonRun')&&(this.simonHop||this.misching>0);
+      const key=run?'simonRun':'simonIdle';
+      if(this.simonSpr.texture.key!==key)this.simonSpr.setTexture(key);
+      const h=run?24:28;
+      const tex=this.simonSpr.texture;
+      const sb=h/tex.height;
+      const br=this.simonHop?1+Math.sin(this.simonPh)*0.05:1+Math.sin(this.time.now/320)*0.02;
+      this.simonSpr.setScale(sb/br,sb*br);
+      this.simonSpr.setPosition(cx,cy+2);
+      this.simonSpr.setFlipX(this.simonDir<0);
+      return;
+    }
     const by=cy-10;
     g.fillStyle(0x000000,0.2);
     g.fillEllipse(cx,cy+2,18,5);
