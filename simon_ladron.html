@@ -198,7 +198,8 @@ class Casa extends Phaser.Scene{
    const g=this.add.image(p[0],p[1],'regalo').setDepth(2).setTint(gc[i]);
    this.gifts.push(g);
   });
-  this.player=this.physics.add.rectangle(132,-40,22,20,0x000000,0).setDepth(3);
+  this.player=this.add.rectangle(132,-40,22,20,0x000000,0).setDepth(3);
+  this.physics.add.existing(this.player);
   this.player.body.enable=false;
   this.pG=this.add.graphics().setDepth(3);
   this.walkPh=0;this.z=0;this.jumpT=0;this.jumpDur=0.42;this.runT=0;
