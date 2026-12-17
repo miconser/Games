@@ -162,6 +162,8 @@ class Portada extends Phaser.Scene{
     this.load.image('caratula',CARATULA);
     this.load.image('simonIdle','simon_idle.png');
     this.load.image('simonRun','simon_run.png');
+    this.load.image('simonRun2','simon_run2.png');
+    this.load.image('simonSit','simon_sit.png');
     this.load.on('loaderror',()=>{});
   }
   create(){
@@ -853,6 +855,7 @@ class Casa extends Phaser.Scene{
     this.simon={x:CHIMNEY.x+30,y:CHIMNEY.y+50};
     this.simonLanded=false;
     this.simonSpr=null;
+    this.simonIdleT=0;
     if(this.textures.exists('simonIdle')){
       this.simonSpr=this.add.image(this.simon.x,this.simon.y,'simonIdle').setOrigin(0.5,1).setDepth(6);
       this.simonPrevX=this.simon.x;
@@ -1860,9 +1863,14 @@ class Casa extends Phaser.Scene{
       if(this.misching<=0&&Math.abs(dxm)>0.6)this.simonDir=dxm>0?1:-1;
       this.simonPrevX=cx;
       const run=this.textures.exists('simonRun')&&(this.simonHop||this.misching>0);
-      const key=run?'simonRun':'simonIdle';
+      if(this.simonHop||this.misching>0)this.simonIdleT=0;else this.simonIdleT+=this.game.loop.delta/1000;
+      let key='simonIdle';
+      if(run){
+        key='simonRun';
+        if(this.textures.exists('simonRun2')&&Math.floor(this.simonPh/4)%2===1)key='simonRun2';
+      }else if(this.textures.exists('simonSit')&&this.misching<=0&&this.simonIdleT>2.5)key='simonSit';
       if(this.simonSpr.texture.key!==key)this.simonSpr.setTexture(key);
-      const h=run?24:28;
+      const h=key==='simonSit'?26:(run?24:28);
       const sb=h/(this.simonSpr.height||h);
       const hop=this.simonHop?Math.abs(Math.sin(this.simonPh*2)):0;
       const br=1+(this.simonHop?0.12*hop:0.035*Math.sin(this.time.now/300));
