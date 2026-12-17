@@ -155,9 +155,20 @@ function mkTextures(scene){
 
 class Portada extends Phaser.Scene{
   constructor(){super('Portada');}
+  preload(){
+    this.load.image('caratula',CARATULA);
+    this.load.on('loaderror',()=>{});
+  }
   create(){
     this.add.rectangle(W/2,H/2,W,H,0x141422);
-    const img=this.add.image(W/2,175,CARATULA).setDisplaySize(230,308);
+    let img;
+    if(this.textures.exists('caratula')){
+      img=this.add.image(W/2,175,'caratula').setDisplaySize(230,308);
+    }else{
+      this.add.rectangle(W/2,175,230,308,0x1e3a1e).setStrokeStyle(3,0x59b04a);
+      this.add.text(W/2,160,'🐱🎁',{fontSize:'64px'}).setOrigin(0.5);
+      this.add.text(W/2,230,'¡Feliz Robo-Navidad!',{fontFamily:'Arial',fontSize:'18px',color:'#9dff9d'}).setOrigin(0.5);
+    }
     const t=this.add.text(W/2,H-95,'🎁 EL GRINCH Y SIMÓN',{fontFamily:'Arial',fontSize:'34px',fontStyle:'bold',color:'#9dff9d'}).setOrigin(0.5);
     this.tweens.add({targets:t,scale:{from:0.96,to:1.05},duration:900,yoyo:true,repeat:-1});
     this.add.text(W/2,H-52,'Toca la pantalla o pulsa ESPACIO para empezar',{fontFamily:'Arial',fontSize:'20px',color:'#ffffff'}).setOrigin(0.5);
@@ -184,34 +195,210 @@ class Calle extends Phaser.Scene{
     this.registry.set('score',this.registry.get('score')||0);
     const robbed=this.registry.get('robbed');
     const stars=this.registry.get('stars');
-    this.add.rectangle(W/2,H/2,W,H,0x1a2333);
-    this.add.text(W/2,38,'🛣️ ELIGE UNA CASA',{fontFamily:'Arial',fontSize:'28px',fontStyle:'bold',color:'#ffd97a'}).setOrigin(0.5);
-    this.add.text(W-18,38,'🏆 '+getRecord(),{fontFamily:'Arial',fontSize:'20px',color:'#ffd97a'}).setOrigin(1,0.5);
-    this.add.rectangle(W/2,H-30,W,24,0x3a3a4a);
-    const hx=[200,400,600];
-    const labels=['🏠','🏠','🏠'];
+
+    // --- Cielo nocturno ---
+    this.add.rectangle(W/2,40,W,80,0x0d1626);
+    this.add.circle(715,38,22,0xf2ecd8,0.95);
+    this.add.circle(706,31,5,0xd8d2c2,0.7);
+    for(let i=0;i<14;i++){
+      const s=this.add.circle((i*137+40)%W,6+(i*29)%52,1.2,0xffffff,0.7);
+      this.tweens.add({targets:s,alpha:{from:0.7,to:0.15},duration:1200+i*130,yoyo:true,repeat:-1});
+    }
+    const fg=this.add.graphics().setDepth(1);
+    fg.fillStyle(0x142219,1);
+    for(let i=0;i<16;i++){
+      const tx=i*52+18,th=26+(i*13)%22;
+      fg.fillTriangle(tx,84-th,tx-16,84,tx+16,84);
+    }
+
+    // --- Suelo nevado ---
+    this.add.rectangle(W/2,(80+H)/2,W,H-80,0xcdd8e8).setDepth(0);
+    const gg=this.add.graphics().setDepth(0);
+    gg.fillStyle(0xbcc9dd,0.5);
+    gg.fillEllipse(120,220,90,26);gg.fillEllipse(680,190,110,30);
+    gg.fillEllipse(430,330,130,32);gg.fillEllipse(230,410,150,34);
+    gg.fillEllipse(620,410,120,30);gg.fillEllipse(90,150,100,26);
+
+    // --- Calle nevada (perspectiva hacia arriba) ---
+    const rg=this.add.graphics().setDepth(1);
+    rg.fillStyle(0xaebccd,1);
+    rg.fillTriangle(330,84,470,84,640,H,160,H);
+    rg.fillCircle(400,120,58);
+    rg.lineStyle(3,0x9fb1c4,1);
+    rg.beginPath();rg.moveTo(352,86);rg.lineTo(228,448);rg.strokePath();
+    rg.beginPath();rg.moveTo(448,86);rg.lineTo(572,448);rg.strokePath();
+
+    // --- Farolas y guirnalda de luces ---
+    this.drawLamp(300,330);
+    this.drawLamp(505,345);
+    const gl=this.add.graphics().setDepth(2);
+    gl.lineStyle(2,0x2a4a2a,1);
+    gl.beginPath();gl.moveTo(300,312);gl.lineTo(400,342);gl.lineTo(505,327);gl.strokePath();
+    const bulbCols=[0xff5c5c,0xffd97a,0x7ad9ff,0x9dff7a];
+    for(let i=0;i<9;i++){
+      const tt=i/8;
+      const bx=(1-tt)*(1-tt)*300+2*(1-tt)*tt*400+tt*tt*505;
+      const by=(1-tt)*(1-tt)*312+2*(1-tt)*tt*342+tt*tt*327;
+      const b=this.add.circle(bx,by+3,3,bulbCols[i%4],1).setDepth(2);
+      this.tweens.add({targets:b,alpha:{from:1,to:0.25},duration:700+i*110,yoyo:true,repeat:-1});
+    }
+
+    // --- Postes caramelo a la entrada ---
+    for(const px of [185,615]){
+      const cg=this.add.graphics().setDepth(2);
+      cg.fillStyle(0xffffff,1);cg.fillRect(px-4,392,8,54);
+      cg.fillStyle(0xd93b3b,1);
+      for(let k=0;k<4;k++)cg.fillRect(px-4,396+k*14,8,6);
+    }
+
+    // --- Muñeco de nieve ---
+    const sn=this.add.graphics().setDepth(2);
+    sn.fillStyle(0xffffff,1);sn.fillCircle(680,368,13);sn.fillCircle(680,345,9);
+    sn.fillStyle(0x222222,1);sn.fillCircle(677,343,1.4);sn.fillCircle(683,343,1.4);
+    sn.fillStyle(0xd97b2a,1);sn.fillTriangle(680,345,680,349,694,347);
+    sn.fillStyle(0x2a2a34,1);sn.fillRect(671,337,18,4);
+
+    // --- Las 3 casas (más lejos = más pequeño) ---
+    const hx=[195,605,400],hy=[278,278,118],hs=[[210,140],[210,140],[150,100]];
     for(let i=0;i<3;i++){
-      const x=hx[i];
-      this.add.rectangle(x,240,150,150,robbed[i]?0x3a3a4a:0x5a4a8a).setStrokeStyle(3,robbed[i]?0x555555:0x9d8ad9);
-      this.add.rectangle(x-52,250,44,52,0x2a2a3a);
-      this.add.rectangle(x+40,195,32,32,0xffe08a);
-      this.add.triangle(x+34,145,0,-48,62,30,-62,30,0x8a2a2a);
-      this.add.text(x,318,'Casa '+(i+1),{fontFamily:'Arial',fontSize:'15px',color:'#cccccc'}).setOrigin(0.5);
+      this.drawCalleHouse(hx[i],hy[i],hs[i][0],hs[i][1],robbed[i],i);
       const hint=robbed[i]?'✔️ robada':HINTS[i];
-      this.add.text(x,340,hint,{fontFamily:'Arial',fontSize:'14px',color:robbed[i]?'#77dd77':'#dddddd'}).setOrigin(0.5);
+      this.add.text(hx[i],hy[i]+hs[i][1]/2+34,hint,{fontFamily:'Arial',fontSize:'13px',color:robbed[i]?'#5a7a5a':'#334455'}).setOrigin(0.5).setDepth(3);
       if(stars[i]>0){
-        const st='⭐'.repeat(stars[i])+'☆'.repeat(3-stars[i]);
-        this.add.text(x,362,st,{fontFamily:'Arial',fontSize:'15px',color:'#ffd97a'}).setOrigin(0.5);
+        this.add.text(hx[i],hy[i]+hs[i][1]/2+52,'⭐'.repeat(stars[i])+'☆'.repeat(3-stars[i]),{fontFamily:'Arial',fontSize:'14px'}).setOrigin(0.5).setDepth(3);
       }
-      const zone=this.add.zone(x,230,150,150).setInteractive({useHandCursor:true});
+      const zone=this.add.zone(hx[i],hy[i]+6,hs[i][0],hs[i][1]+44).setInteractive({useHandCursor:true});
       zone.on('pointerdown',()=>this.enter(i));
     }
-    this.add.text(W/2,H-30+2,'Toca una casa para colarte por la chimenea 🧹',{fontFamily:'Arial',fontSize:'16px',color:'#aaaaaa'}).setOrigin(0.5);
+
+    // --- HUD ---
+    this.add.text(W/2,20,'🏘️ EL BARRIO DE LOS QUIÉN',{fontFamily:'Arial',fontSize:'26px',fontStyle:'bold',color:'#ffd97a'}).setOrigin(0.5).setDepth(4).setShadow(2,2,'#000000');
+    this.add.text(W-14,20,'🏆 '+getRecord(),{fontFamily:'Arial',fontSize:'18px',color:'#ffd97a'}).setOrigin(1,0.5).setDepth(4).setShadow(1,1,'#000000');
+    this.add.text(W/2,52,'Toca una casa y cuélate por la chimenea 🧹',{fontFamily:'Arial',fontSize:'14px',color:'#223344'}).setOrigin(0.5).setDepth(4);
+
+    // --- Trineo del Grinch y Simón ---
+    this.slG=this.add.graphics().setDepth(5);
+    this.slX=-480;
+    this.tweens.add({targets:this,slX:400,duration:1400,ease:'Cubic.easeOut',delay:250});
+
+    // --- Nieve cayendo ---
+    for(let i=0;i<36;i++){
+      const f=this.add.circle(Math.random()*W,Math.random()*H,1.2+Math.random()*1.8,0xffffff,0.35+Math.random()*0.4).setDepth(6);
+      this.tweens.add({targets:f,y:H+12,duration:5000+Math.random()*6000,repeat:-1,onRepeat:()=>{f.y=-12;f.x=Math.random()*W;}});
+    }
+
     this.input.keyboard.on('keydown-ONE',()=>this.enter(0));
     this.input.keyboard.on('keydown-TWO',()=>this.enter(1));
     this.input.keyboard.on('keydown-THREE',()=>this.enter(2));
     this.input.keyboard.on('keydown-SPACE',()=>this.enter(0));
   }
+
+  drawCalleHouse(x,y,w,h,robbedd,idx){
+    const g=this.add.graphics().setDepth(2);
+    const roofC=robbedd?0x5a4a4a:[0x8a2a2a,0x2a6a8a,0x6a4a8a][idx];
+    const roofD=robbedd?0x4a3a3a:[0x7a1f1f,0x1f5a7a,0x5a3a7a][idx];
+    const wallC=robbedd?0x4a4038:[0x8a6a44,0x6a8a9a,0x9a7a5a][idx];
+    const wy=y+h/2-14;
+    g.fillStyle(wallC,1);
+    g.fillRect(x-w*0.42,wy,w*0.84,30);
+    g.fillStyle(roofC,1);
+    g.fillRoundedRect(x-w/2,y-h/2,w,h,10);
+    g.fillStyle(roofD,1);
+    g.fillRect(x-w/2+6,y-4,w-12,8);
+    g.fillStyle(0xffffff,0.92);
+    g.fillRoundedRect(x-w/2+4,y-h/2+2,w-8,7,4);
+    g.fillEllipse(x-w*0.22,y-h*0.12,w*0.24,8);
+    g.fillEllipse(x+w*0.2,y+h*0.16,w*0.2,7);
+    const chx=x+w*0.28,chy=y-h*0.28;
+    g.fillStyle(0x6b4a3a,1);g.fillRect(chx-8,chy-12,16,22);
+    g.fillStyle(0xffffff,0.95);g.fillRect(chx-10,chy-14,20,5);
+    this.time.addEvent({delay:1100+idx*260,loop:true,callback:()=>{
+      const s=this.add.circle(chx,chy-16,4,0xdfe8f2,0.55).setDepth(2);
+      this.tweens.add({targets:s,y:s.y-26,x:s.x+8,alpha:0,scale:{from:1,to:2.1},duration:2600,onComplete:()=>s.destroy()});
+    }});
+    g.fillStyle(0x4a3220,1);
+    g.fillRect(x-9,wy+6,18,24);
+    g.fillStyle(0xd8b04a,1);g.fillCircle(x+6,wy+18,1.6);
+    const lit=robbedd?0x2a2a38:0xffd97a;
+    g.fillStyle(lit,1);
+    g.fillRect(x-w*0.36,wy+8,22,16);
+    g.fillRect(x+w*0.36-22,wy+8,22,16);
+    if(!robbedd){
+      g.lineStyle(1.5,0x8a6a44,1);
+      g.strokeRect(x-w*0.36,wy+8,22,16);
+      g.strokeRect(x+w*0.36-22,wy+8,22,16);
+      g.fillStyle(0x2e7d4f,1);g.fillCircle(x,wy+16,5);
+      g.fillStyle(0xd93b3b,1);g.fillCircle(x,wy+16,1.8);
+      const cols=[0xff5c5c,0xffd97a,0x7ad9ff,0x9dff7a];
+      const n=Math.floor(w/22);
+      for(let i=0;i<=n;i++){
+        const lx=x-w/2+6+i*((w-12)/n);
+        const b=this.add.circle(lx,y+h/2+2,2.6,cols[(i+idx)%4],1).setDepth(2);
+        this.tweens.add({targets:b,alpha:{from:1,to:0.2},duration:800+i*90,yoyo:true,repeat:-1});
+      }
+    }else{
+      this.add.text(x,y-h/2-14,'✔️',{fontSize:'20px'}).setOrigin(0.5).setDepth(3);
+    }
+  }
+
+  drawLamp(x,y){
+    const g=this.add.graphics().setDepth(2);
+    g.fillStyle(0x2a2a34,1);g.fillRect(x-2.5,y-56,5,56);
+    g.fillStyle(0xffe08a,1);g.fillCircle(x,y-60,6);
+    g.fillStyle(0xffe08a,0.18);g.fillCircle(x,y-60,22);
+    g.fillStyle(0xd93b3b,1);g.fillRect(x-6,y-46,12,4);
+    g.fillStyle(0x9dff7a,1);g.fillRect(x-6,y-40,12,4);
+  }
+
+  drawSleigh(g,x,y,gifts){
+    g.fillStyle(0x000000,0.18);
+    g.fillEllipse(x,y+16,150,16);
+    g.lineStyle(4,0xd8b04a,1);
+    g.beginPath();g.moveTo(x-62,y+12);g.lineTo(x+62,y+12);g.strokePath();
+    g.beginPath();g.arc(x-62,y+8,5,0.5,3.4);g.strokePath();
+    g.fillStyle(0xd93b3b,1);
+    g.fillRoundedRect(x-58,y-16,116,26,9);
+    g.fillStyle(0xb72626,1);
+    g.fillRect(x-58,y-2,116,10);
+    g.lineStyle(4,0xd93b3b,1);
+    g.beginPath();g.arc(x+62,y-6,10,3.6,5.2);g.strokePath();
+    g.lineStyle(2,0xffd97a,1);
+    g.beginPath();g.moveTo(x-56,y-14);g.lineTo(x+58,y-14);g.strokePath();
+    const cols=[0x4a9d5f,0x4a7bd9,0xd9a44a,0xd96a8a];
+    for(let i=0;i<gifts;i++){
+      const gx=x-40+i*17,gy=y-22-(i%2)*7;
+      g.fillStyle(cols[i%4],1);
+      g.fillRect(gx-7,gy-7,14,14);
+      g.lineStyle(1.5,0xffd97a,1);
+      g.strokeRect(gx-7,gy-7,14,14);
+      g.beginPath();g.moveTo(gx,gy-7);g.lineTo(gx,gy+7);g.strokePath();
+    }
+    g.fillStyle(0x59b04a,1);
+    g.fillCircle(x+26,y-24,10);
+    g.fillStyle(0xd93b3b,1);
+    g.fillTriangle(x+16,y-31,x+36,y-31,x+26,y-45);
+    g.fillStyle(0xffffff,1);
+    g.fillCircle(x+26,y-45,3);
+    g.fillStyle(0xffe95c,1);
+    g.fillCircle(x+22.5,y-26,2.4);g.fillCircle(x+29.5,y-26,2.4);
+    g.fillStyle(0x222222,1);
+    g.fillCircle(x+22,y-26,1);g.fillCircle(x+30,y-26,1);
+    g.fillStyle(0xbdb2c9,1);
+    g.fillCircle(x-2,y-22,7);
+    g.fillStyle(0xa89db8,1);
+    g.fillTriangle(x-8,y-26,x-5,y-27,x-6.5,y-32);
+    g.fillTriangle(x+4,y-26,x+1,y-27,x+2.5,y-32);
+    g.fillStyle(0x7fb069,1);
+    g.fillCircle(x-4.5,y-23,1.5);g.fillCircle(x+0.5,y-23,1.5);
+  }
+
+  update(){
+    const robbed=this.registry.get('robbed')||[false,false,false];
+    const gifts=robbed.filter(v=>v).length;
+    this.slG.clear();
+    this.drawSleigh(this.slG,this.slX,408+Math.sin(this.time.now/500)*2.2,gifts);
+  }
+
   enter(i){
     beep(this,520,0.1);beep(this,700,0.12);
     this.scene.start('Casa',{houseIdx:i});
