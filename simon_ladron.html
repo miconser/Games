@@ -14,7 +14,7 @@
 <body>
 <div id="game"></div>
 <script>
-const W=800,H=600;
+const W=800,H=450;
 const CARATULA='grinch_caratula.jpg';
 
 const HOUSES=[
@@ -25,30 +25,30 @@ const HOUSES=[
 const HINTS=['🎁 árbol: salón','🎁 🐕 💡 árbol: cocina','🎁 🐕 💡 árbol: dormitorio'];
 
 const ROOMS=[
-  [24,24,364,552],
-  [404,24,372,276],
-  [404,316,372,260],
+  [24,24,364,402],
+  [404,24,372,202],
+  [404,242,372,184],
 ];
 const WALLS=[
   [W/2,8,W,16],[W/2,H-8,W,16],[8,H/2,16,H],[W-8,H/2,16,H],
-  [396,72,16,96],[396,300,16,200],[396,528,16,96],
-  [472,308,136,16],[698,308,156,16],
+  [396,62,16,76],[396,235,16,130],[396,393,16,66],
+  [472,234,136,16],[698,234,156,16],
 ];
 const FURN=[
-  {t:'sofa',x:150,y:470,w:140,h:50},
-  {t:'tv',x:36,y:250,w:26,h:110},
-  {t:'plant',x:350,y:535,w:26,h:26},
+  {t:'sofa',x:110,y:390,w:140,h:50},
+  {t:'tv',x:36,y:180,w:26,h:110},
+  {t:'plant',x:350,y:400,w:26,h:26},
   {t:'counter',x:500,y:52,w:170,h:38},
   {t:'fridge',x:752,y:80,w:30,h:80},
-  {t:'stove',x:470,y:262,w:110,h:34},
-  {t:'ktable',x:620,y:230,w:90,h:40},
-  {t:'bed',x:690,y:400,w:92,h:130},
-  {t:'wardrobe',x:430,y:362,w:36,h:74},
-  {t:'nightstand',x:655,y:335,w:34,h:30},
+  {t:'stove',x:640,y:52,w:100,h:34},
+  {t:'ktable',x:720,y:195,w:80,h:36},
+  {t:'bed',x:690,y:330,w:92,h:120},
+  {t:'wardrobe',x:470,y:280,w:36,h:60},
+  {t:'nightstand',x:620,y:262,w:34,h:30},
 ];
-const TREE_POS=[[300,320],[600,150],[560,470]];
+const TREE_POS=[[300,250],[620,145],[560,340]];
 const GIFT_OFF=[[-32,4],[32,-4],[0,22]];
-const CHIMNEY={x:132,y:30,landY:84};
+const CHIMNEY={x:132,y:30,landY:70};
 
 function beep(scene,f,d,type,vol){
   try{
@@ -87,6 +87,9 @@ function losBlocked(x1,y1,x2,y2,bl){
 function mkTextures(scene){
   if(scene.textures.exists('perro'))return;
   let g=scene.add.graphics();
+  g.fillStyle(0xffffff,1);g.fillRect(0,0,22,22);
+  g.generateTexture('grinchhb',22,22);g.destroy();
+  g=scene.add.graphics();
   g.fillStyle(0xffffff,1);g.fillRect(2,4,22,14);
   g.fillStyle(0x999999,1);g.fillRect(11,4,4,14);
   g.fillStyle(0x999999,1);g.fillRect(2,9,22,3);
@@ -139,11 +142,11 @@ class Portada extends Phaser.Scene{
   constructor(){super('Portada');}
   create(){
     this.add.rectangle(W/2,H/2,W,H,0x141422);
-    const img=this.add.image(W/2,H/2-20,CARATULA).setDisplaySize(W-16,H-160);
-    const t=this.add.text(W/2,H-120,'🎁 EL GRINCH Y SIMÓN',{fontFamily:'Arial',fontSize:'40px',fontStyle:'bold',color:'#9dff9d'}).setOrigin(0.5);
+    const img=this.add.image(W/2,175,CARATULA).setDisplaySize(230,308);
+    const t=this.add.text(W/2,H-95,'🎁 EL GRINCH Y SIMÓN',{fontFamily:'Arial',fontSize:'34px',fontStyle:'bold',color:'#9dff9d'}).setOrigin(0.5);
     this.tweens.add({targets:t,scale:{from:0.96,to:1.05},duration:900,yoyo:true,repeat:-1});
-    this.add.text(W/2,H-64,'Toca la pantalla o pulsa ESPACIO para empezar',{fontFamily:'Arial',fontSize:'22px',color:'#ffffff'}).setOrigin(0.5);
-    this.add.text(W/2,H-32,'Roba los regalos sin que te vean 👀',{fontFamily:'Arial',fontSize:'17px',color:'#aaaaaa'}).setOrigin(0.5);
+    this.add.text(W/2,H-52,'Toca la pantalla o pulsa ESPACIO para empezar',{fontFamily:'Arial',fontSize:'20px',color:'#ffffff'}).setOrigin(0.5);
+    this.add.text(W/2,H-26,'Roba los regalos sin que te vean 👀',{fontFamily:'Arial',fontSize:'15px',color:'#aaaaaa'}).setOrigin(0.5);
     this.started=false;
     this.input.on('pointerdown',()=>this.start());
     this.input.keyboard.on('keydown-SPACE',()=>this.start());
@@ -164,24 +167,23 @@ class Calle extends Phaser.Scene{
     this.registry.set('robbed',this.registry.get('robbed')||[false,false,false]);
     const robbed=this.registry.get('robbed');
     this.add.rectangle(W/2,H/2,W,H,0x1a2333);
-    this.add.text(W/2,46,'🛣️ ELIGE UNA CASA',{fontFamily:'Arial',fontSize:'32px',fontStyle:'bold',color:'#ffd97a'}).setOrigin(0.5);
-    this.add.rectangle(W/2,586,W,26,0x3a3a4a);
+    this.add.text(W/2,38,'🛣️ ELIGE UNA CASA',{fontFamily:'Arial',fontSize:'28px',fontStyle:'bold',color:'#ffd97a'}).setOrigin(0.5);
+    this.add.rectangle(W/2,H-30,W,24,0x3a3a4a);
     const hx=[200,400,600];
     const labels=['🏠','🏠','🏠'];
     for(let i=0;i<3;i++){
       const x=hx[i];
-      this.add.rectangle(x,510,150,22,0x2a2a3a);
-      this.add.rectangle(x,420,150,180,robbed[i]?0x3a3a4a:0x5a4a8a).setStrokeStyle(3,robbed[i]?0x555555:0x9d8ad9);
-      this.add.rectangle(x-52,430,44,52,0x2a2a3a);
-      this.add.rectangle(x+40,370,32,32,0xffe08a);
-      this.add.triangle(x+34,320,0,-52,62,32,-62,32,0x8a2a2a);
-      this.add.text(x,502,'Casa '+(i+1),{fontFamily:'Arial',fontSize:'15px',color:'#cccccc'}).setOrigin(0.5);
+      this.add.rectangle(x,240,150,150,robbed[i]?0x3a3a4a:0x5a4a8a).setStrokeStyle(3,robbed[i]?0x555555:0x9d8ad9);
+      this.add.rectangle(x-52,250,44,52,0x2a2a3a);
+      this.add.rectangle(x+40,195,32,32,0xffe08a);
+      this.add.triangle(x+34,145,0,-48,62,30,-62,30,0x8a2a2a);
+      this.add.text(x,318,'Casa '+(i+1),{fontFamily:'Arial',fontSize:'15px',color:'#cccccc'}).setOrigin(0.5);
       const hint=robbed[i]?'✔️ robada':HINTS[i];
-      this.add.text(x,545,hint,{fontFamily:'Arial',fontSize:'15px',color:robbed[i]?'#77dd77':'#dddddd'}).setOrigin(0.5);
-      const zone=this.add.zone(x,430,150,180).setInteractive({useHandCursor:true});
+      this.add.text(x,340,hint,{fontFamily:'Arial',fontSize:'14px',color:robbed[i]?'#77dd77':'#dddddd'}).setOrigin(0.5);
+      const zone=this.add.zone(x,230,150,150).setInteractive({useHandCursor:true});
       zone.on('pointerdown',()=>this.enter(i));
     }
-    this.add.text(W/2,566,'Toca una casa para colarte por la chimenea 🧹',{fontFamily:'Arial',fontSize:'17px',color:'#aaaaaa'}).setOrigin(0.5);
+    this.add.text(W/2,H-30+2,'Toca una casa para colarte por la chimenea 🧹',{fontFamily:'Arial',fontSize:'16px',color:'#aaaaaa'}).setOrigin(0.5);
     this.input.keyboard.on('keydown-ONE',()=>this.enter(0));
     this.input.keyboard.on('keydown-TWO',()=>this.enter(1));
     this.input.keyboard.on('keydown-THREE',()=>this.enter(2));
@@ -219,7 +221,7 @@ class Casa extends Phaser.Scene{
     this.vkeys={run:false,tip:false};
     this.dpadVec={x:0,y:0};
     this.simonT=1;
-    this.simonTarget={x:CHIMNEY.x+40,y:CHIMNEY.y+70};
+    this.simonTarget={x:CHIMNEY.x+40,y:CHIMNEY.y+60};
     this.simonPh=0;
     this.mischT=5+Math.random()*5;
     this.misching=0;
@@ -241,12 +243,14 @@ class Casa extends Phaser.Scene{
       }
     }
     fl.fillStyle(0x4a3a5e,1);fl.fillRect(r3[0],r3[1],r3[2],r3[3]);
-    fl.fillStyle(0x5c4a74,1);fl.fillEllipse(520,470,130,80);
+    fl.fillStyle(0x5c4a74,1);fl.fillEllipse(520,380,130,80);
 
     // --- Paredes ---
+    this.allBodies=[];
     for(const wdef of WALLS){
       const r=this.add.rectangle(wdef[0],wdef[1],wdef[2],wdef[3],0x3a3a4a).setDepth(4);
-      this.physics.add.existing(r,true);
+      this.physics.add.existing(r,Phaser.Physics.Arcade.STATIC_BODY);
+      this.allBodies.push(r);
       this.blockers.push([wdef[0]-wdef[2]/2,wdef[1]-wdef[3]/2,wdef[2],wdef[3]]);
     }
 
@@ -255,6 +259,9 @@ class Casa extends Phaser.Scene{
     for(const it of FURN){
       this.drawFurn(fg,it);
       this.blockers.push([it.x-it.w/2,it.y-it.h/2,it.w,it.h]);
+      const fc=this.add.rectangle(it.x,it.y,it.w,it.h,0x000000,0);
+      this.physics.add.existing(fc,Phaser.Physics.Arcade.STATIC_BODY);
+      this.allBodies.push(fc);
     }
 
     // --- Árbol (posición distinta por casa) ---
@@ -262,13 +269,15 @@ class Casa extends Phaser.Scene{
     this.treePos=tp;
     this.drawTree(tp[0],tp[1]);
     this.blockers.push([tp[0]-40,tp[1]-40,80,76]);
+    const trCol=this.add.rectangle(tp[0],tp[1]+14,38,30,0x000000,0);
+    this.physics.add.existing(trCol,Phaser.Physics.Arcade.STATIC_BODY);
+    this.allBodies.push(trCol);
 
     // --- Regalos alrededor del árbol ---
     this.gifts=[];
     GIFT_OFF.forEach((off,i)=>{
       const gx=tp[0]+off[0],gy=tp[1]+26+off[1];
       const gobj=this.add.image(gx,gy,'regalo').setDepth(3).setTint(0xffe08a);
-      this.physics.add.existing(gobj,true);
       this.gifts.push(gobj);
     });
 
@@ -279,27 +288,9 @@ class Casa extends Phaser.Scene{
     this.exitArrow=this.add.text(CHIMNEY.x,CHIMNEY.y+22,'⬆',{fontFamily:'Arial',fontSize:'26px',color:'#9dff9d'}).setOrigin(0.5).setDepth(8).setVisible(false);
 
     // --- Jugador (Grinch) ---
-    this.player=this.physics.add.sprite(CHIMNEY.x,CHIMNEY.y-40,'__DEFAULT').setVisible(false);
-    this.player.body.setCircle(11);
+    this.player=this.physics.add.sprite(CHIMNEY.x,CHIMNEY.y-40,'grinchhb').setVisible(false);
+    this.player.body.setSize(22,22,true);
     this.player.body.enable=false;
-    this.physics.add.collider(this.player);
-
-    // Colliders con muebles y paredes
-    this.allBodies=[];
-    for(const it of FURN){
-      const r=this.add.rectangle(it.x,it.y,it.w,it.h,0x000000,0);
-      this.physics.add.existing(r,true);
-      this.allBodies.push(r);
-    }
-    const tp0=TREE_POS[houseIdx];
-    const trCol=this.add.rectangle(tp0[0],tp0[1]+14,38,30,0x000000,0);
-    this.physics.add.existing(trCol,true);
-    this.allBodies.push(trCol);
-    for(const wdef of WALLS){
-      const r=this.add.rectangle(wdef[0],wdef[1],wdef[2],wdef[3],0x000000,0);
-      this.physics.add.existing(r,true);
-      this.allBodies.push(r);
-    }
     for(const b of this.allBodies)this.physics.add.collider(this.player,b);
 
     this.pG=this.add.graphics().setDepth(7);
@@ -308,31 +299,31 @@ class Casa extends Phaser.Scene{
     // --- Residentes con personalidad ---
     this.res=[];
     const spdMul=1+houseIdx*0.15;
-    this.mkRes({type:'patrol',x:170,y:410,x1:170,x2:350,spd:30*spdMul});
+    this.mkRes({type:'patrol',x:200,y:330,x1:200,x2:350,spd:30*spdMul});
     if(houseIdx===0){
-      this.mkRes({type:'sleep',x:150,y:458});
+      this.mkRes({type:'sleep',x:110,y:382});
     }else if(houseIdx===1){
-      this.mkRes({type:'wander',x:600,y:140,room:[430,45,750,270],spd:26*spdMul});
+      this.mkRes({type:'wander',x:520,y:120,room:[430,45,750,205],spd:26*spdMul});
     }else{
-      this.mkRes({type:'tv',x:112,y:250,dir:-1});
-      this.mkRes({type:'wander',x:600,y:140,room:[430,45,750,270],spd:26*spdMul});
-      this.mkRes({type:'patrol',x:460,y:540,x1:460,x2:640,spd:34*spdMul});
+      this.mkRes({type:'tv',x:105,y:185,dir:-1});
+      this.mkRes({type:'wander',x:520,y:120,room:[430,45,750,205],spd:26*spdMul});
+      this.mkRes({type:'patrol',x:470,y:415,x1:470,x2:620,spd:34*spdMul});
     }
 
     // --- Perro ---
     this.dog=null;
     if(cfg.dog){
-      const dObj=this.add.image(280,540,'perro').setDepth(5);
+      const dObj=this.add.image(300,410,'perro').setDepth(5);
       this.physics.add.existing(dObj);
-      this.dog={obj:dObj,mode:'home',pauseT:0,home:{x:280,y:540},spd:190};
+      this.dog={obj:dObj,mode:'home',pauseT:0,home:{x:300,y:410},spd:190};
       this.physics.add.overlap(this.player,dObj,()=>this.caught('🐶 ¡El perro te pilló!'));
     }
 
     // --- Lámpara de presencia (en el paso salón-dormitorio) ---
     this.lamp=null;
     if(cfg.lamp){
-      this.lamp={x:396,y:440,r:80,onT:0};
-      this.add.circle(396,440,7,0xffe08a).setDepth(3);
+      this.lamp={x:396,y:330,r:80,onT:0};
+      this.add.circle(396,330,7,0xffe08a).setDepth(3);
     }
 
     // --- Simón el compinche ---
@@ -366,7 +357,7 @@ class Casa extends Phaser.Scene{
     // --- Cruceta + botones táctiles ---
     const isTouch=this.sys.game.device.input.touch;
     if(isTouch){
-      const DX=95,DY=H-115;
+      const DX=95,DY=H-105;
       this.add.circle(DX,DY,56,0x000000,0.35).setDepth(10);
       this.dpadKnob=this.add.circle(DX,DY,24,0xffffff,0.45).setDepth(11);
       const dz=this.add.zone(DX,DY,150,150).setInteractive({useHandCursor:false}).setDepth(10);
@@ -383,14 +374,14 @@ class Casa extends Phaser.Scene{
         if(onUp)this.input.on('pointerup',p=>onUp(p));
         return c;
       };
-      mkBtn(W-80,H-160,32,'⬆',0x4a9d5f,()=>this.tryJump());
-      mkBtn(W-160,H-85,28,'🤫',0x4a7bd9,()=>{this.vkeys.tip=true;},()=>{this.vkeys.tip=false;});
-      mkBtn(W-75,H-70,28,'💨',0xd9774a,()=>{this.vkeys.run=true;},()=>{this.vkeys.run=false;});
+      mkBtn(W-80,H-155,32,'⬆',0x4a9d5f,()=>this.tryJump());
+      mkBtn(W-155,H-72,28,'🤫',0x4a7bd9,()=>{this.vkeys.tip=true;},()=>{this.vkeys.tip=false;});
+      mkBtn(W-72,H-125,28,'💨',0xd9774a,()=>{this.vkeys.run=true;},()=>{this.vkeys.run=false;});
     }
 
     // --- Mini-guía ---
-    const tut=this.add.rectangle(W/2,H/2-30,540,200,0x000000,0.75).setDepth(12);
-    const tutTxt=this.add.text(W/2,H/2-30,
+    const tut=this.add.rectangle(W/2,H/2,560,190,0x000000,0.75).setDepth(12);
+    const tutTxt=this.add.text(W/2,H/2,
       '🎁 Roba los 3 regalos del árbol\n'+
       '👀 Los vecinos ven por el cono de luz: ¡escóndete tras muebles y paredes!\n'+
       '🤫 Puntillas: lento y silencioso   💨 Correr: rápido pero SUENA\n'+
@@ -843,7 +834,9 @@ class Casa extends Phaser.Scene{
   }
 
   drawGrinch(){
-    const g=this.pG,cx=this.player.x,cy=this.player.y+9,z=this.z;
+    const g=this.pG;
+    g.clear();
+    const cx=this.player.x,cy=this.player.y+9,z=this.z;
     const ph=this.walkPh,mo=this.lastMoving?1:0;
     const st=Math.sin(ph),st2=Math.sin(ph+Math.PI);
     g.fillStyle(0x000000,0.25*Math.max(0.2,1-z/50));
