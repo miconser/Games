@@ -242,6 +242,8 @@ class Casa extends Phaser.Scene{
     this.misching=0;
     this.score=0;
     this.startTime=0;
+    this.robbing=0;
+    this.busted=false;
     this.wasSeen=false;
     this.stepT=0;
     this.blockers=[];
@@ -336,7 +338,7 @@ class Casa extends Phaser.Scene{
       const dObj=this.add.image(300,410,'perro').setDepth(5);
       this.physics.add.existing(dObj);
       this.dog={obj:dObj,mode:'home',pauseT:0,home:{x:300,y:410},spd:190};
-      this.physics.add.overlap(this.player,dObj,()=>this.caught('🐶 ¡El perro te pilló!'));
+      this.physics.add.overlap(this.player,dObj,()=>this.caught('🐶 ¡El perro te pilló!',this.dog));
     }
 
     // --- Lámpara de presencia (en el paso salón-dormitorio) ---
@@ -391,8 +393,12 @@ class Casa extends Phaser.Scene{
         const c=this.add.circle(x,y,r,color,0.55).setDepth(10).setStrokeStyle(2,0xffffff,0.5);
         this.add.text(x,y,emoji,{fontSize:'22px'}).setOrigin(0.5).setDepth(11);
         const z=this.add.zone(x,y,r*2+16,r*2+16).setInteractive().setDepth(10);
-        z.on('pointerdown',p=>{onDown(p);});
-        if(onUp)this.input.on('pointerup',p=>onUp(p));
+        z.on('pointerdown',()=>onDown());
+        if(onUp){
+          z.on('pointerup',()=>onUp());
+          z.on('pointerout',()=>onUp());
+          z.on('pointerupoutside',()=>onUp());
+        }
         return c;
       };
       mkBtn(W-70,H-190,30,'⬆',0x4a9d5f,()=>this.tryJump());
@@ -564,13 +570,20 @@ class Casa extends Phaser.Scene{
     this.tweens.add({targets:ring,radius:r,alpha:0,duration:500,onComplete:()=>ring.destroy()});
   }
 
-  caught(msg){
+  caught(msg,catcher){
     if(this.state!=='jugar')return;
     this.state='fin';
     this.player.body.enable=false;
-    beep(this,180,0.4,'sawtooth',0.15);
+    this.busted=true;
+    beep(this,300,0.15,'sawtooth',0.12);
+    this.time.delayedCall(160,()=>beep(this,180,0.35,'sawtooth',0.12));
     this.info.setText(msg).setColor('#ff6b6b');
-    this.time.delayedCall(1600,()=>{
+    const flash=this.add.rectangle(W/2,H/2,W,H,0xff3333,0.3).setDepth(13).setAlpha(0);
+    this.tweens.add({targets:flash,alpha:{from:0.3,to:0},duration:150,yoyo:true,repeat:3,onComplete:()=>flash.destroy()});
+    if(catcher&&catcher.obj){
+      this.tweens.add({targets:catcher.obj,y:catcher.obj.y-9,duration:170,yoyo:true,repeat:4});
+    }
+    this.time.delayedCall(1900,()=>{
       this.scene.start('Calle');
     });
   }
@@ -604,7 +617,7 @@ class Casa extends Phaser.Scene{
   }
 
   update(time,delta){
-    const dt=delta/1000;
+    const dt=Math.min(delta/1000,0.05);
     if(this.state==='caer'){
       this.z=Math.max(0,Math.max(0,(this.player.y-(CHIMNEY.landY-40))/40)*26);
       this.coneG.clear();
@@ -637,6 +650,12 @@ class Casa extends Phaser.Scene{
         const ay=pad.axes.length?pad.axes[1].getValue():0;
         if(Math.abs(ax)>0.15||Math.abs(ay)>0.15){vx+=ax*1.2;vy+=ay*1.2;}
       }
+    }
+
+    // Robando: quieto y agachado (momento de riesgo)
+    if(this.robbing>0){
+      this.robbing-=dt;
+      vx=0;vy=0;
     }
 
     let mode='walk';
@@ -726,7 +745,13 @@ class Casa extends Phaser.Scene{
     for(const g of this.gifts){
       if(!g.getData('taken')&&Phaser.Math.Distance.Between(p.x,p.y,g.x,g.y)<30&&this.z<6){
         g.setData('taken',true);
-        g.setVisible(false);
+        this.robbing=0.7;
+        this.tweens.add({
+          targets:g,
+          x:p.x-12*this.fdir,y:p.y-26,scale:0.4,alpha:0,
+          duration:600,ease:'Quad.easeIn',
+          onComplete:()=>g.setVisible(false)
+        });
         this.taken++;
         this.score+=100;
         this.hud.setText('🎁 '+this.taken+'/3 · '+this.cfg.name+' · '+this.score+' pts');
@@ -778,7 +803,7 @@ class Casa extends Phaser.Scene{
         const glow=this.add.circle(rx+Math.cos(ang)*20,ry+Math.sin(ang)*20,3,0xffff88,0.9).setDepth(6);
         this.tweens.add({targets:glow,alpha:0,duration:200,onComplete:()=>glow.destroy()});
         if(d<seeR&&!losBlocked(rx,ry,p.x,p.y,this.blockers)&&this.z<6){
-          this.caught('👀 ¡Te ha visto!');
+          this.caught('👀 ¡Te ha visto!',r);
         }
       }else if(r.type==='patrol'){
         r.obj.x+=r.dir*r.spd*dt;
@@ -866,7 +891,7 @@ class Casa extends Phaser.Scene{
           dg.obj.x+=dx/d*dg.spd*dt;
           dg.obj.y+=dy/d*dg.spd*dt;
         }
-        if(d<26&&this.z<6)this.caught('🐶 ¡El perro te pilló!');
+        if(d<26&&this.z<6)this.caught('🐶 ¡El perro te pilló!',this.dog);
         if(d>320){dg.mode='return';}
       }else if(dg.mode==='return'){
         const dx=dg.home.x-dg.obj.x,dy=dg.home.y-dg.obj.y;
@@ -923,7 +948,10 @@ class Casa extends Phaser.Scene{
     g.lineStyle(1.5,0x7a5f3a,1);
     g.beginPath();g.arc(sx,sy+2,sw*0.28,0.5,2.4);g.strokePath();
     const bob=Math.abs(st)*2*mo;
-    const by=cy-30-z-bob;
+    const bend=this.robbing>0?Math.sin((0.7-Math.min(this.robbing,0.7))/0.7*Math.PI):0;
+    const crouch=(this.lastMode==='tip'&&this.lastMoving&&!this.busted)?3:0;
+    const running=this.lastMode==='run'&&this.lastMoving&&!this.busted;
+    const by=cy-30-z-bob+bend*6+crouch;
     g.lineStyle(3.5,0x3f8c38,1);
     g.beginPath();g.moveTo(cx-5,by+10);g.lineTo(cx-5+st*5*mo,cy-z+2);g.strokePath();
     g.beginPath();g.moveTo(cx+5,by+10);g.lineTo(cx+5+st2*5*mo,cy-z+2);g.strokePath();
@@ -931,8 +959,13 @@ class Casa extends Phaser.Scene{
     g.fillEllipse(cx-5+st*5*mo,cy-z+2,7,3.5);
     g.fillEllipse(cx+5+st2*5*mo,cy-z+2,7,3.5);
     g.lineStyle(3,0x3f8c38,1);
-    g.beginPath();g.moveTo(cx-10,by-2);g.lineTo(cx-13-st*4*mo,by+7);g.strokePath();
-    g.beginPath();g.moveTo(cx+10,by-2);g.lineTo(cx+13+st*4*mo,by+7);g.strokePath();
+    if(this.busted){
+      g.beginPath();g.moveTo(cx-10,by-2);g.lineTo(cx-17,by-17);g.strokePath();
+      g.beginPath();g.moveTo(cx+10,by-2);g.lineTo(cx+17,by-17);g.strokePath();
+    }else{
+      g.beginPath();g.moveTo(cx-10,by-2);g.lineTo(cx-13-st*4*mo,by+7);g.strokePath();
+      g.beginPath();g.moveTo(cx+10,by-2);g.lineTo(cx+13+st*4*mo,by+7);g.strokePath();
+    }
     g.fillStyle(0x59b04a,1);
     g.fillEllipse(cx,by,24,20);
     g.fillStyle(0x7ccf68,1);
@@ -942,14 +975,30 @@ class Casa extends Phaser.Scene{
     g.fillStyle(0x3f8c38,1);
     g.fillTriangle(cx-11,by-14,cx-7,by-11,cx-10,by-9);
     g.fillTriangle(cx+11,by-14,cx+7,by-11,cx+10,by-9);
-    g.fillStyle(0xffe95c,1);
-    g.fillCircle(cx-4*this.fdir,by-15,2.8);
-    g.fillCircle(cx+4*this.fdir,by-15,2.8);
-    g.fillStyle(0x222222,1);
-    g.fillCircle(cx-4.6*this.fdir,by-15,1.2);
-    g.fillCircle(cx+3.4*this.fdir,by-15,1.2);
-    g.lineStyle(1.6,0x2a5a26,1);
-    g.beginPath();g.arc(cx,by-11,4.5,0.3,2.8);g.strokePath();
+    if(this.busted){
+      g.fillStyle(0xffe95c,1);
+      g.fillCircle(cx-4*this.fdir,by-15,4.2);
+      g.fillCircle(cx+4*this.fdir,by-15,4.2);
+      g.fillStyle(0x222222,1);
+      g.fillCircle(cx-4*this.fdir,by-15,1.6);
+      g.fillCircle(cx+4*this.fdir,by-15,1.6);
+      g.fillStyle(0x1c1c24,1);
+      g.fillEllipse(cx,by-9.5,4.5,6);
+    }else{
+      g.fillStyle(0xffe95c,1);
+      g.fillCircle(cx-4*this.fdir,by-15,2.8);
+      g.fillCircle(cx+4*this.fdir,by-15,2.8);
+      g.fillStyle(0x222222,1);
+      g.fillCircle(cx-4.6*this.fdir,by-15,1.2);
+      g.fillCircle(cx+3.4*this.fdir,by-15,1.2);
+      g.lineStyle(1.6,0x2a5a26,1);
+      g.beginPath();g.arc(cx,by-11,4.5,0.3,2.8);g.strokePath();
+    }
+    if(running){
+      g.fillStyle(0x9ad7ff,1);
+      g.fillCircle(cx+this.fdir*13,by-22,1.6);
+      g.fillCircle(cx+this.fdir*16,by-16,1.3);
+    }
     const tilt=-this.fdir*3+st*1.5*mo;
     g.fillStyle(0xd93b3b,1);
     g.fillTriangle(cx-12,by-21,cx+12,by-21,cx+6+tilt,by-34);
@@ -1006,7 +1055,7 @@ const config={
   backgroundColor:'#141422',
   physics:{default:'arcade'},
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
-  input:{gamepad:true},
+  input:{gamepad:true,activePointers:4},
   scene:[Portada,Calle,Casa]
 };
 
