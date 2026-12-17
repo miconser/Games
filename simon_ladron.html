@@ -770,14 +770,14 @@ class Casa extends Phaser.Scene{
     this.res=[];
     const spdMul=1+houseIdx*0.15;
     if(houseIdx===0){
-      this.mkRes({type:'quiet',x:210,y:130,dir:1});
+      this.mkRes({type:'quiet',x:210,y:130,dir:-1});
       this.mkRes({type:'sleep',x:110,y:382});
     }else if(houseIdx===1){
       this.mkRes({type:'quiet',x:150,y:310,dir:1});
       this.mkRes({type:'wander',x:520,y:120,room:[430,45,750,205],spd:26*spdMul});
     }else{
       this.mkRes({type:'tv',x:105,y:185,dir:-1});
-      this.mkRes({type:'quiet',x:210,y:130,dir:1});
+      this.mkRes({type:'quiet',x:210,y:130,dir:-1});
       this.mkRes({type:'wander',x:520,y:120,room:[430,45,750,205],spd:26*spdMul});
       this.mkRes({type:'patrol',x:460,y:412,x1:425,x2:500,spd:34*spdMul});
       this.mkRes({type:'quiet',x:455,y:398,dir:1});
@@ -1084,20 +1084,21 @@ class Casa extends Phaser.Scene{
   noise(px,py,radius,dur,resLook){
     for(const r of this.res){
       const d=Phaser.Math.Distance.Between(px,py,r.obj.x,r.obj.y);
+      const heard=!losBlocked(px,py,r.obj.x,r.obj.y,this.blockers);
       if(r.type==='sleep'){
-        if(!r.awake&&d<radius*1.3){
+        if(!r.awake&&d<radius*1.3&&heard){
           r.awake=true;
           r.lookT=2.5;
           this.floaty(r.obj.x,r.obj.y-30,'❗','#ff5c5c');
           beep(this,500,0.1,'square',0.06);
         }
       }
-      else if(d<radius&&r.lookT<=0){
+      else if(d<radius&&r.lookT<=0&&heard){
         r.lookT=Math.max(r.lookT,dur);
         this.floaty(r.obj.x,r.obj.y-30,'❓','#ffd97a');
         beep(this,420,0.08,'square',0.05);
       }
-      if(r.type==='quiet'&&r.quietT<=0&&d<radius*1.1){
+      if(r.type==='quiet'&&r.quietT<=0&&d<radius*1.1&&heard){
         r.quietT=4.5+Math.random()*1.5;
         r.lookT=1.5;
         this.floaty(r.obj.x,r.obj.y-30,'❗','#ff5c5c');
@@ -1406,7 +1407,7 @@ class Casa extends Phaser.Scene{
         const gg=this.add.circle(this.lamp.x,this.lamp.y,60,0xffe08a,0.15).setDepth(2);
         this.tweens.add({targets:gg,alpha:0,duration:400,onComplete:()=>gg.destroy()});
         for(const r of this.res){
-          if(Phaser.Math.Distance.Between(r.obj.x,r.obj.y,this.lamp.x,this.lamp.y)<300)r.lookT=0.4;
+          if(Phaser.Math.Distance.Between(r.obj.x,r.obj.y,this.lamp.x,this.lamp.y)<300&&!losBlocked(this.lamp.x,this.lamp.y,r.obj.x,r.obj.y,this.blockers))r.lookT=0.4;
         }
       }
     }
@@ -1612,33 +1613,65 @@ class Casa extends Phaser.Scene{
     this.coneG.clear();
     for(const r of this.res){
       if(r.type==='sleep'&&!r.awake)continue;
-      if(r.distractT>0){
-        const ang2=Math.atan2(90-r.obj.y,561-r.obj.x);
-        this.coneG.fillStyle(0x7ad9ff,0.16);
-        this.coneG.beginPath();
-        this.coneG.moveTo(r.obj.x,r.obj.y);
-        this.coneG.arc(r.obj.x,r.obj.y,150,ang2-0.62,ang2+0.62);
-        this.coneG.closePath();
-        this.coneG.fillPath();
-        continue;
-      }
       const towardPlayer=r.lookT>0;
       const coneR=(r.type==='quiet'&&!towardPlayer)?90:150;
-      let ang;
-      if(towardPlayer)ang=Math.atan2(p.y-r.obj.y,p.x-r.obj.x);
-      else if(r.type==='tv'&&r.scanning>0)ang=0;
-      else ang=r.dir===1?0:Math.PI;
-      this.coneG.fillStyle(towardPlayer?0xffd97a:0xff5c5c,towardPlayer?0.18:0.10);
+      let ang,colr,alp;
+      if(r.distractT>0){
+        ang=Math.atan2(90-r.obj.y,561-r.obj.x);
+        colr=0x7ad9ff;alp=0.16;
+      }else if(towardPlayer){
+        ang=Math.atan2(p.y-r.obj.y,p.x-r.obj.x);
+        colr=0xffd97a;alp=0.18;
+      }else if(r.type==='tv'&&r.scanning>0){
+        ang=0;colr=0xff5c5c;alp=0.10;
+      }else{
+        ang=r.dir===1?0:Math.PI;
+        colr=0xff5c5c;alp=0.10;
+      }
+      this.coneG.fillStyle(colr,alp);
       this.coneG.beginPath();
       this.coneG.moveTo(r.obj.x,r.obj.y);
-      this.coneG.arc(r.obj.x,r.obj.y,coneR,ang-0.62,ang+0.62);
+      const rays=14;
+      for(let i=0;i<=rays;i++){
+        const a=ang-0.62+1.24*i/rays;
+        let d=14;
+        while(d<coneR&&!this.pointBlocked(r.obj.x+Math.cos(a)*d,r.obj.y+Math.sin(a)*d))d+=9;
+        const dd=Math.min(d,coneR)-4;
+        this.coneG.lineTo(r.obj.x+Math.cos(a)*dd,r.obj.y+Math.sin(a)*dd);
+      }
       this.coneG.closePath();
       this.coneG.fillPath();
     }
 
     if(this.hiding)this.drawEyes();
     else if(!this.roomba)this.drawGrinch();
+    else this.drawRide();
     this.drawSimon(this.simon.x,this.simon.y);
+  }
+
+  drawRide(){
+    const g=this.pG;
+    g.clear();
+    const rx=this.roomba.x-13,ry=this.roomba.y-14;
+    g.fillStyle(0x000000,0.15);
+    g.fillEllipse(this.roomba.x,this.roomba.y+12,44,7);
+    g.fillStyle(0x59b04a,1);
+    g.fillCircle(rx-8,this.roomba.y-8,2.6);
+    g.fillCircle(rx+8,this.roomba.y-8,2.6);
+    g.fillStyle(0x59b04a,1);
+    g.fillCircle(rx,ry,8);
+    g.fillStyle(0x3f8c38,1);
+    g.fillTriangle(rx-8,ry-2,rx-4,ry+1,rx-7,ry+3);
+    g.fillTriangle(rx+8,ry-2,rx+4,ry+1,rx+7,ry+3);
+    g.fillStyle(0xffe95c,1);
+    g.fillCircle(rx-3,ry-1,2.2);g.fillCircle(rx+3,ry-1,2.2);
+    g.fillStyle(0x222222,1);
+    g.fillCircle(rx-3.4,ry-1,1);g.fillCircle(rx+2.6,ry-1,1);
+    g.fillStyle(0xd93b3b,1);
+    g.fillTriangle(rx-7,ry-6,rx+7,ry-6,rx+2,ry-17);
+    g.fillStyle(0xffffff,1);
+    g.fillRoundedRect(rx-8,ry-8,16,3.5,1.5);
+    g.fillCircle(rx+2,ry-17,2.4);
   }
 
   drawGrinch(){
