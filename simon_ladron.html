@@ -290,6 +290,7 @@ class Casa extends Phaser.Scene{
     // --- Jugador (Grinch) ---
     this.player=this.physics.add.sprite(CHIMNEY.x,CHIMNEY.y-40,'grinchhb').setVisible(false);
     this.player.body.setSize(22,22,true);
+    this.player.body.setCollideWorldBounds(true);
     this.player.body.enable=false;
     for(const b of this.allBodies)this.physics.add.collider(this.player,b);
 
@@ -357,7 +358,7 @@ class Casa extends Phaser.Scene{
     // --- Cruceta + botones táctiles ---
     const isTouch=this.sys.game.device.input.touch;
     if(isTouch){
-      const DX=95,DY=H-105;
+      const DX=95,DY=H-130;
       this.add.circle(DX,DY,56,0x000000,0.35).setDepth(10);
       this.dpadKnob=this.add.circle(DX,DY,24,0xffffff,0.45).setDepth(11);
       const dz=this.add.zone(DX,DY,150,150).setInteractive({useHandCursor:false}).setDepth(10);
@@ -374,9 +375,9 @@ class Casa extends Phaser.Scene{
         if(onUp)this.input.on('pointerup',p=>onUp(p));
         return c;
       };
-      mkBtn(W-80,H-155,32,'⬆',0x4a9d5f,()=>this.tryJump());
-      mkBtn(W-155,H-72,28,'🤫',0x4a7bd9,()=>{this.vkeys.tip=true;},()=>{this.vkeys.tip=false;});
-      mkBtn(W-72,H-125,28,'💨',0xd9774a,()=>{this.vkeys.run=true;},()=>{this.vkeys.run=false;});
+      mkBtn(W-70,H-190,30,'⬆',0x4a9d5f,()=>this.tryJump());
+      mkBtn(W-140,H-105,26,'🤫',0x4a7bd9,()=>{this.vkeys.tip=true;},()=>{this.vkeys.tip=false;});
+      mkBtn(W-65,H-105,26,'💨',0xd9774a,()=>{this.vkeys.run=true;},()=>{this.vkeys.run=false;});
     }
 
     // --- Mini-guía ---
