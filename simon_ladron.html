@@ -187,10 +187,16 @@ class Casa extends Phaser.Scene{
     this.fdir=1;
     this.state='caer';
     this.walkT=0;
-    this.mo=0;
+    this.walkPh=0;
+    this.lastMoving=false;
+    this.lastMode='walk';
     this.lastDir=new Phaser.Math.Vector2(0,1);
     this.runNoiseT=0;
-    this.st=0;
+    this.vkeys={run:false,tip:false};
+    this.dpadVec={x:0,y:0};
+    this.simonT=1;
+    this.simonTarget={x:CHIMNEY.x+40,y:CHIMNEY.y+70};
+    this.simonPh=0;
     this.mischT=5+Math.random()*5;
     this.misching=0;
     this.blockers=[];
@@ -321,10 +327,60 @@ class Casa extends Phaser.Scene{
     this.keys=this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT,C,X');
     this.padA=false;
     this.input.gamepad.on('down',(pad,button)=>{if(button.index===0)this.padA=true;});
-    this.joy={active:false,x:0,y:0};
-    this.input.on('pointerdown',p=>{this.joy.active=true;this.joy.x=p.x;this.joy.y=p.y;});
-    this.input.on('pointermove',p=>{if(this.joy.active){this.joy.x=p.x;this.joy.y=p.y;}});
-    this.input.on('pointerup',()=>{this.joy.active=false;});
+
+    // --- Cruceta + botones táctiles ---
+    const isTouch=this.sys.game.device.input.touch;
+    if(isTouch){
+      const DX=95,DY=H-115;
+      this.add.circle(DX,DY,56,0x000000,0.35).setDepth(10);
+      this.dpadKnob=this.add.circle(DX,DY,24,0xffffff,0.45).setDepth(11);
+      const dz=this.add.zone(DX,DY,150,150).setInteractive({useHandCursor:false}).setDepth(10);
+      dz.on('pointerdown',p=>{this.dpadId=p.id;this.dpadMove(p,DX,DY);});
+      dz.on('pointermove',p=>{if(this.dpadId===p.id)this.dpadMove(p,DX,DY);});
+      this.input.on('pointerup',p=>{
+        if(this.dpadId===p.id){this.dpadId=null;this.dpadVec={x:0,y:0};this.dpadKnob.setPosition(DX,DY);}
+      });
+      const mkBtn=(x,y,r,emoji,color,onDown,onUp)=>{
+        const c=this.add.circle(x,y,r,color,0.55).setDepth(10).setStrokeStyle(2,0xffffff,0.5);
+        this.add.text(x,y,emoji,{fontSize:'22px'}).setOrigin(0.5).setDepth(11);
+        const z=this.add.zone(x,y,r*2+16,r*2+16).setInteractive().setDepth(10);
+        z.on('pointerdown',p=>{onDown(p);});
+        if(onUp)this.input.on('pointerup',p=>onUp(p));
+        return c;
+      };
+      mkBtn(W-80,H-160,32,'⬆',0x4a9d5f,()=>this.tryJump());
+      mkBtn(W-160,H-85,28,'🤫',0x4a7bd9,()=>{this.vkeys.tip=true;},()=>{this.vkeys.tip=false;});
+      mkBtn(W-75,H-70,28,'💨',0xd9774a,()=>{this.vkeys.run=true;},()=>{this.vkeys.run=false;});
+    }
+
+    // --- Mini-guía ---
+    const tut=this.add.rectangle(W/2,H/2-30,540,200,0x000000,0.75).setDepth(12);
+    const tutTxt=this.add.text(W/2,H/2-30,
+      '🎁 Roba los 3 regalos del árbol\n'+
+      '👀 Los vecinos ven por el cono de luz: ¡escóndete tras muebles y paredes!\n'+
+      '🤫 Puntillas: lento y silencioso   💨 Correr: rápido pero SUENA\n'+
+      '⬆ Salta para esquivar al perro y la luz\n'+
+      '🐱 Simón hace travesuras... y atraen atención   🧹 Con el saco lleno, ¡sal por la chimenea!',
+      {fontFamily:'Arial',fontSize:'17px',color:'#ffffff',align:'center'}).setOrigin(0.5).setDepth(12);
+    this.tweens.add({targets:[tut,tutTxt],alpha:0,delay:6500,duration:800,onComplete:()=>{tut.destroy();tutTxt.destroy();}});
+
+    // --- Conos de visión de los residentes ---
+    this.coneG=this.add.graphics().setDepth(5);
+  }
+
+  dpadMove(p,DX,DY){
+    let dx=p.x-DX,dy=p.y-DY;
+    const d=Math.hypot(dx,dy);
+    if(d>40){dx=dx/d*40;dy=dy/d*40;}
+    this.dpadKnob.setPosition(DX+dx,DY+dy);
+    this.dpadVec={x:dx/40,y:dy/40};
+  }
+
+  tryJump(){
+    if(this.state!=='jugar'||this.z>0)return;
+    this.z=26;
+    this.jumpAnim=0.42;
+    beep(this,340,0.1,'sine',0.08);
   }
 
   mkRes(x1,y,x2,y2,color,spd){
@@ -457,12 +513,14 @@ class Casa extends Phaser.Scene{
     const dt=delta/1000;
     if(this.state==='caer'){
       this.z=Math.max(0,Math.max(0,(this.player.y-(CHIMNEY.landY-40))/40)*26);
-      this.drawGrinch(this.player.x,this.player.y,0,0);
+      this.coneG.clear();
+      this.drawGrinch();
       this.drawSimon(this.simon.x,this.simon.y-((1-(this.player.y-(CHIMNEY.y-40))/(CHIMNEY.landY-(CHIMNEY.y-40)))*30));
       return;
     }
     if(this.state!=='jugar'){
-      this.drawGrinch(this.player.x,this.player.y,0,0);
+      this.coneG.clear();
+      this.drawGrinch();
       this.drawSimon(this.simon.x,this.simon.y);
       return;
     }
@@ -474,14 +532,9 @@ class Casa extends Phaser.Scene{
     if(kb.D.isDown||kb.RIGHT.isDown)vx+=1;
     if(kb.W.isDown||kb.UP.isDown)vy-=1;
     if(kb.S.isDown||kb.DOWN.isDown)vy+=1;
-    if(this.joy.active){
-      const dx=this.joy.x-p.x,dy=this.joy.y-p.y;
-      const d=Math.hypot(dx,dy);
-      if(d>10){
-        if(d<0.45*W){vx=dx/d*0.5;vy=dy/d*0.5;}
-        else if(d<0.85*W){vx=dx/d*0.8;vy=dy/d*0.8;}
-        else{vx=dx/d*1.3;vy=dy/d*1.3;}
-      }
+    if(this.dpadVec&&(Math.abs(this.dpadVec.x)>0.2||Math.abs(this.dpadVec.y)>0.2)){
+      vx+=this.dpadVec.x;
+      vy+=this.dpadVec.y;
     }
     if(this.input.gamepad&&this.input.gamepad.total>0){
       const pad=this.input.gamepad.getPad(0);
@@ -494,8 +547,8 @@ class Casa extends Phaser.Scene{
 
     let mode='walk';
     let spd=this.cfg.spd;
-    const runKey=kb.SHIFT.isDown||(this.input.gamepad&&this.input.gamepad.total>0&&this.input.gamepad.getPad(0)&&this.input.gamepad.getPad(0).buttons[2]&&this.input.gamepad.getPad(0).buttons[2].pressed);
-    const tipKey=kb.C.isDown||(this.input.gamepad&&this.input.gamepad.total>0&&this.input.gamepad.getPad(0)&&this.input.gamepad.getPad(0).buttons[1]&&this.input.gamepad.getPad(0).buttons[1].pressed);
+    const runKey=kb.SHIFT.isDown||this.vkeys.run||(this.input.gamepad&&this.input.gamepad.total>0&&this.input.gamepad.getPad(0)&&this.input.gamepad.getPad(0).buttons[2]&&this.input.gamepad.getPad(0).buttons[2].pressed);
+    const tipKey=kb.C.isDown||this.vkeys.tip||(this.input.gamepad&&this.input.gamepad.total>0&&this.input.gamepad.getPad(0)&&this.input.gamepad.getPad(0).buttons[1]&&this.input.gamepad.getPad(0).buttons[1].pressed);
     if(runKey&&vx!==0||runKey&&vy!==0){mode='run';spd=270;}
     else if(tipKey){mode='tip';spd=75;}
     else{
@@ -506,11 +559,7 @@ class Casa extends Phaser.Scene{
 
     if(this.padA){
       this.padA=false;
-      if(this.z<=0){
-        this.z=26;
-        this.jumpAnim=0.42;
-        beep(this,340,0.1,'sine',0.08);
-      }
+      this.tryJump();
     }
     if(this.z>0){
       const jt=0.42;
@@ -526,12 +575,12 @@ class Casa extends Phaser.Scene{
       p.y+=ny*spd*dt;
       this.lastDir.set(nx,ny);
       if(Math.abs(vx)>0.1)this.fdir=vx>0?1:-1;
-      this.st+=dt;
-      this.mo=Math.sin(this.st*10)*(mode==='run'?1:mode==='tip'?0.3:0.6);
+      this.walkPh+=dt*(mode==='run'?14:mode==='tip'?5:9);
+      this.lastMoving=true;
+      this.lastMode=mode;
       this.walkT+=dt;
     }else{
-      this.mo=0;
-      this.st=0;
+      this.lastMoving=false;
     }
 
     if(mode==='run'&&m>0){
@@ -543,14 +592,22 @@ class Casa extends Phaser.Scene{
       }
     }
 
-    // Simón sigue al jugador y hace trastadas
+    // Simón: va a su aire cerca del Grinch y hace trastadas
     if(this.simonLanded){
-      const sx=this.simon.x,sy=this.simon.y;
-      const tx=p.x-36*this.fdir,ty=p.y+18;
-      const dd=Phaser.Math.Distance.Between(sx,sy,tx,ty);
-      if(dd>4){
-        this.simon.x+=(tx-sx)/dd*140*dt;
-        this.simon.y+=(ty-sy)/dd*140*dt;
+      this.simonT-=dt;
+      if(this.simonT<=0){
+        this.simonT=1.5+Math.random()*2.5;
+        const a=Math.random()*Math.PI*2,r=45+Math.random()*70;
+        this.simonTarget={
+          x:Phaser.Math.Clamp(p.x+Math.cos(a)*r,30,W-30),
+          y:Phaser.Math.Clamp(p.y+Math.sin(a)*r,30,H-40)
+        };
+      }
+      const dd=Phaser.Math.Distance.Between(this.simon.x,this.simon.y,this.simonTarget.x,this.simonTarget.y);
+      if(dd>6){
+        this.simon.x+=(this.simonTarget.x-this.simon.x)/dd*95*dt;
+        this.simon.y+=(this.simonTarget.y-this.simon.y)/dd*95*dt;
+        this.simonPh+=dt*10;
       }
       this.mischT-=dt;
       if(this.mischT<=0){
@@ -662,81 +719,73 @@ class Casa extends Phaser.Scene{
       this.won();
     }
 
-    this.drawGrinch(p.x,p.y,this.z,this.mo);
+    // Conos de visión de los residentes
+    this.coneG.clear();
+    for(const r of this.res){
+      const seen=r.lookT>0;
+      const ang=seen?Math.atan2(p.y-r.obj.y,p.x-r.obj.x):(r.dir===1?0:Math.PI);
+      this.coneG.fillStyle(seen?0xffd97a:0xff5c5c,seen?0.18:0.10);
+      this.coneG.beginPath();
+      this.coneG.moveTo(r.obj.x,r.obj.y);
+      this.coneG.arc(r.obj.x,r.obj.y,150,ang-0.62,ang+0.62);
+      this.coneG.closePath();
+      this.coneG.fillPath();
+    }
+
+    this.drawGrinch();
     this.drawSimon(this.simon.x,this.simon.y);
   }
 
-  drawGrinch(cx,cy,z,mo){
-    const g=this.pG;
-    g.clear();
+  drawGrinch(){
+    const g=this.pG,cx=this.player.x,cy=this.player.y+9,z=this.z;
+    const ph=this.walkPh,mo=this.lastMoving?1:0;
+    const st=Math.sin(ph),st2=Math.sin(ph+Math.PI);
+    g.fillStyle(0x000000,0.25*Math.max(0.2,1-z/50));
+    g.fillEllipse(cx,cy+3,26,8);
+    // Saco a la espalda (crece con los regalos)
     const taken=this.taken;
-    const fdir=this.fdir;
-    const by=cy-z;
-
-    // Saco a la espalda (crece con regalos)
-    const sw=13+taken*7,sh=18+taken*9;
-    const sxx=cx-fdir*13+mo*1.5,syy=by+3;
+    const sw=14+taken*6,sh=16+taken*8;
+    const sx=cx-this.fdir*(14+taken*3),sy=cy-26-z;
     g.fillStyle(0x9a7b4f,1);
-    g.fillEllipse(sxx,syy,sw,sh);
+    g.fillEllipse(sx,sy,sw,sh);
     g.fillStyle(0x6b4a2e,1);
-    g.fillEllipse(sxx,syy-sh/2+2,9,6);
+    g.fillEllipse(sx,sy-sh/2+2,8,5);
     g.lineStyle(1.5,0x7a5f3a,1);
-    g.beginPath();g.arc(sxx,syy+3,sw*0.3,0.5,2.4);g.strokePath();
-
-    // Piernas
-    const legY=cy-z+2;
-    g.lineStyle(3.5,0x3a7d3f,1);
-    g.beginPath();g.moveTo(cx-5,legY-14);g.lineTo(cx-6+mo*2,legY+2);g.strokePath();
-    g.beginPath();g.moveTo(cx+5,legY-14);g.lineTo(cx+6-mo*2,legY+2);g.strokePath();
-    g.fillStyle(0x2a2a2a,1);
-    g.fillEllipse(cx-7+mo*2,legY+4,9,4);
-    g.fillEllipse(cx+7-mo*2,legY+4,9,4);
-    g.fillStyle(0xf2f2f2,1);
-    g.fillRect(cx-11+mo*2,legY+2,8,2);
-    g.fillRect(cx+3-mo*2,legY+2,8,2);
-
-    // Cuerpo
-    g.fillStyle(0x4a8a50,1);
-    g.fillEllipse(cx,by,28,24);
-    g.lineStyle(1.5,0x2e5c33,1);
-    g.beginPath();g.arc(cx,by-2,10,0.4,2.7);g.strokePath();
-
-    // Cinturón
-    g.fillStyle(0x2a2a2a,1);g.fillRoundedRect(cx-13,by+4,26,5,2);
-    g.fillStyle(0xd8b23c,1);g.fillRect(cx-3,by+4,6,5);
-
-    // Brazos
-    g.lineStyle(3,0x3a7d3f,1);
-    const armSw=mo*4;
-    g.beginPath();g.moveTo(cx-11,by-4);g.lineTo(cx-15,by+7+armSw);g.strokePath();
-    g.beginPath();g.moveTo(cx+11,by-4);g.lineTo(cx+15,by+7-armSw);g.strokePath();
-
-    // Cabeza
-    const hy=by-24;
-    g.fillStyle(0x5aa560,1);
-    g.fillEllipse(cx,hy,20,22);
-    // Pelo despeinado
-    g.fillStyle(0x3a6d3f,1);
-    g.fillCircle(cx-6,hy-9,3);g.fillCircle(cx+1,hy-11,3.5);g.fillCircle(cx+7,hy-8,2.5);
-    // Ojos
-    g.fillStyle(0xffe08a,1);
-    g.fillEllipse(cx-4,hy-2,5,6);g.fillEllipse(cx+4,hy-2,5,6);
-    g.fillStyle(0x1c1c24,1);
-    g.fillCircle(cx-4+fdir*1.2,hy-1,1.7);g.fillCircle(cx+4+fdir*1.2,hy-1,1.7);
-    // Cejas
+    g.beginPath();g.arc(sx,sy+2,sw*0.28,0.5,2.4);g.strokePath();
+    const bob=Math.abs(st)*2*mo;
+    const by=cy-30-z-bob;
+    g.lineStyle(3.5,0x3f8c38,1);
+    g.beginPath();g.moveTo(cx-5,by+10);g.lineTo(cx-5+st*5*mo,cy-z+2);g.strokePath();
+    g.beginPath();g.moveTo(cx+5,by+10);g.lineTo(cx+5+st2*5*mo,cy-z+2);g.strokePath();
+    g.fillStyle(0x2a5a26,1);
+    g.fillEllipse(cx-5+st*5*mo,cy-z+2,7,3.5);
+    g.fillEllipse(cx+5+st2*5*mo,cy-z+2,7,3.5);
+    g.lineStyle(3,0x3f8c38,1);
+    g.beginPath();g.moveTo(cx-10,by-2);g.lineTo(cx-13-st*4*mo,by+7);g.strokePath();
+    g.beginPath();g.moveTo(cx+10,by-2);g.lineTo(cx+13+st*4*mo,by+7);g.strokePath();
+    g.fillStyle(0x59b04a,1);
+    g.fillEllipse(cx,by,24,20);
+    g.fillStyle(0x7ccf68,1);
+    g.fillEllipse(cx,by+4,14,10);
+    g.fillStyle(0x59b04a,1);
+    g.fillCircle(cx,by-14,11);
+    g.fillStyle(0x3f8c38,1);
+    g.fillTriangle(cx-11,by-14,cx-7,by-11,cx-10,by-9);
+    g.fillTriangle(cx+11,by-14,cx+7,by-11,cx+10,by-9);
+    g.fillStyle(0xffe95c,1);
+    g.fillCircle(cx-4*this.fdir,by-15,2.8);
+    g.fillCircle(cx+4*this.fdir,by-15,2.8);
+    g.fillStyle(0x222222,1);
+    g.fillCircle(cx-4.6*this.fdir,by-15,1.2);
+    g.fillCircle(cx+3.4*this.fdir,by-15,1.2);
     g.lineStyle(1.6,0x2a5a26,1);
-    g.beginPath();g.moveTo(cx-7,hy-6);g.lineTo(cx-2,hy-7.5);g.strokePath();
-    g.beginPath();g.moveTo(cx+2,hy-7.5);g.lineTo(cx+7,hy-6);g.strokePath();
-    // Sonrisa pícara
-    g.lineStyle(1.5,0x2a5a26,1);
-    g.beginPath();g.arc(cx,hy+4,4,0.3,2.8);g.strokePath();
-
-    // Gorro
-    g.fillStyle(0xc94444,1);
-    g.fillTriangle(cx-11,hy-8,cx+11,hy-8,cx+fdir*5,hy-26);
-    g.fillStyle(0xf2f2f2,1);
-    g.fillRoundedRect(cx-12,hy-11,24,6,3);
-    g.fillCircle(cx+fdir*5,hy-27,4);
+    g.beginPath();g.arc(cx,by-11,4.5,0.3,2.8);g.strokePath();
+    const tilt=-this.fdir*3+st*1.5*mo;
+    g.fillStyle(0xd93b3b,1);
+    g.fillTriangle(cx-12,by-21,cx+12,by-21,cx+6+tilt,by-34);
+    g.fillStyle(0xffffff,1);
+    g.fillRoundedRect(cx-13,by-23,26,5,2);
+    g.fillCircle(cx+6+tilt,by-33,3.4);
   }
 
   drawSimon(x,y){
