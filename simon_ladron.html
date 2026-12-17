@@ -858,17 +858,16 @@ class Casa extends Phaser.Scene{
       mkBtn(W-65,H-105,26,'💨',0xd9774a,()=>{this.vkeys.run=true;},()=>{this.vkeys.run=false;});
     }
 
-    // --- Mini-guía ---
-    const tut=this.add.rectangle(W/2,H/2,560,190,0x000000,0.75).setDepth(12);
-    const tutTxt=this.add.text(W/2,H/2,
-      '🎁 Roba los 3 regalos del árbol\n'+
-      '👀 Los vecinos ven por el cono de luz: ¡escóndete tras muebles y paredes!\n'+
-      '🤫 Puntillas: lento y silencioso · Cerca del armario, jarrón o roomba: ¡ESCONDITE!\n'+
-      '🚰 El grifo de la cocina distrae a los vecinos   💨 Correr: rápido pero SUENA\n'+
-      '⬆ Salta para esquivar al perro y la luz\n'+
-      '🐱 Simón hace travesuras... y le encanta la roomba   🧹 Con el saco lleno, ¡sal por la chimenea!',
-      {fontFamily:'Arial',fontSize:'17px',color:'#ffffff',align:'center'}).setOrigin(0.5).setDepth(12);
-    this.tweens.add({targets:[tut,tutTxt],alpha:0,delay:6500,duration:800,onComplete:()=>{tut.destroy();tutTxt.destroy();}});
+    // --- Mini-guía: banner abajo, solo en la primera casa ---
+    if(!this.registry.get('tutShown')){
+      this.registry.set('tutShown',true);
+      const tut=this.add.rectangle(W/2,H-40,545,56,0x000000,0.75).setDepth(12);
+      const tutTxt=this.add.text(W/2,H-40,
+        '🎁 Roba los 3 regalos y vuelve a la chimenea 🧹 · 👀 Los conos te delatan\n'+
+        '🤫 Puntillas y escondite (armario, jarrón, roomba) · 🚰 El grifo distrae · 💨 Correr suena',
+        {fontFamily:'Arial',fontSize:'13px',color:'#ffffff',align:'center'}).setOrigin(0.5).setDepth(12);
+      this.tweens.add({targets:[tut,tutTxt],alpha:0,delay:6000,duration:800,onComplete:()=>{tut.destroy();tutTxt.destroy();}});
+    }
 
     // --- Conos de visión de los residentes ---
     this.coneG=this.add.graphics().setDepth(5);
@@ -954,7 +953,7 @@ class Casa extends Phaser.Scene{
     const r={
       obj,type:o.type,x1:o.x1,x2:o.x2,dir:o.dir||1,spd:o.spd||30,
       lookT:0,scanT:3+Math.random()*4,scanning:0,
-      awake:o.type!=='sleep',tx:o.x,ty:o.y,pauseT:0,zzzT:1,room:o.room,distractT:0,quietT:0,spotT:0
+      awake:o.type!=='sleep',tx:o.x,ty:o.y,pauseT:0,zzzT:1,room:o.room,distractT:0,quietT:0,quietCd:0,spotT:0
     };
     this.res.push(r);
     return r;
@@ -1098,8 +1097,9 @@ class Casa extends Phaser.Scene{
         this.floaty(r.obj.x,r.obj.y-30,'❓','#ffd97a');
         beep(this,420,0.08,'square',0.05);
       }
-      if(r.type==='quiet'&&r.quietT<=0&&d<radius*1.1&&heard){
-        r.quietT=4.5+Math.random()*1.5;
+      if(r.type==='quiet'&&r.quietT<=0&&r.quietCd<=0&&d<radius*1.1&&heard){
+        r.quietCd=8;
+        r.quietT=2.5+Math.random()*1.5;
         r.lookT=1.5;
         this.floaty(r.obj.x,r.obj.y-30,'❗','#ff5c5c');
         beep(this,700,0.09,'square',0.06);
@@ -1449,6 +1449,10 @@ class Casa extends Phaser.Scene{
         r.obj.setFlipX(wx<0);
         continue;
       }
+      if(r.type==='quiet'){
+        if(r.quietT>0){r.quietT-=dt;r.lookT=Math.max(r.lookT,0.4);}
+        if(r.quietCd>0)r.quietCd-=dt;
+      }
       const vigilant=r.lookT>0||(r.type==='sleep'&&r.awake);
       r.obj.setScale(1,1+0.025*Math.sin(this.time.now/300+rx));
       r.obj.setAngle(vigilant?Math.sin(this.time.now/28)*5:0);
@@ -1473,6 +1477,7 @@ class Casa extends Phaser.Scene{
           if(r.spotT<=0)this.caught('👀 ¡Te ha visto!',r);
         }else{
           r.spotT=0;
+          r.lookT=Math.min(r.lookT,0.5);
         }
       }else if(r.type==='patrol'){
         r.obj.x+=r.dir*r.spd*dt;
@@ -1548,10 +1553,6 @@ class Casa extends Phaser.Scene{
           }
         }
       }else if(r.type==='quiet'){
-        if(r.quietT>0){
-          r.quietT-=dt;
-          r.lookT=Math.max(r.lookT,0.4);
-        }
         if(d<90&&!concealed&&!losBlocked(rx,ry,p.x,p.y,this.blockers)){
           const a2=Math.atan2(p.y-ry,p.x-rx);
           if((r.dir===1&&Math.cos(a2)>0)||(r.dir===-1&&Math.cos(a2)<0)){
@@ -1614,14 +1615,14 @@ class Casa extends Phaser.Scene{
     for(const r of this.res){
       if(r.type==='sleep'&&!r.awake)continue;
       const towardPlayer=r.lookT>0;
-      const coneR=(r.type==='quiet'&&!towardPlayer)?90:150;
+      const coneR=towardPlayer?125:(r.type==='quiet'?90:150);
       let ang,colr,alp;
       if(r.distractT>0){
         ang=Math.atan2(90-r.obj.y,561-r.obj.x);
         colr=0x7ad9ff;alp=0.16;
       }else if(towardPlayer){
         ang=Math.atan2(p.y-r.obj.y,p.x-r.obj.x);
-        colr=0xffd97a;alp=0.18;
+        colr=0xffd97a;alp=0.13;
       }else if(r.type==='tv'&&r.scanning>0){
         ang=0;colr=0xff5c5c;alp=0.10;
       }else{
