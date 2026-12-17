@@ -680,17 +680,38 @@ class Casa extends Phaser.Scene{
     const fl=this.add.graphics().setDepth(0);
     const [r1,r2,r3]=ROOMS;
     fl.fillStyle(0x5a4632,1);fl.fillRect(r1[0],r1[1],r1[2],r1[3]);
-    for(let yy=r1[1];yy<r1[1]+r1[3];yy+=34){
-      fl.lineStyle(1,0x4a3826,1);fl.beginPath();fl.moveTo(r1[0],yy);fl.lineTo(r1[0]+r1[2],yy);fl.strokePath();
+    let row=0;
+    for(let yy=r1[1];yy<r1[1]+r1[3];yy+=34,row++){
+      if(row%2===1){fl.fillStyle(0x000000,0.06);fl.fillRect(r1[0],yy,r1[2],34);}
+      fl.lineStyle(1,0x4a3826,0.9);fl.lineBetween(r1[0],yy,r1[0]+r1[2],yy);
+      for(let k=0;k<5;k++){
+        const sx=r1[0]+((k*137+row*71)%Math.floor(r1[2]/40))*40+((row%2)*20);
+        fl.fillStyle(0x4a3826,0.9);fl.fillRect(sx,yy+1,2,32);
+      }
+      for(let k=0;k<8;k++){
+        const kx=r1[0]+((k*97+row*53)%Math.floor(r1[2]/56))*56+18,ky=yy+10+((k*31)%14);
+        fl.fillStyle(0x6b5638,0.25);fl.fillEllipse(kx,ky,7,2);
+      }
     }
+    fl.fillStyle(0x8a6a48,0.5);fl.fillEllipse(185,320,180,88);
+    fl.fillStyle(0x9d7a54,0.5);fl.fillEllipse(185,320,150,70);
+    fl.lineStyle(2,0x6b4f34,0.8);fl.strokeEllipse(185,320,180,88);
     for(let yy=r2[1];yy<r2[1]+r2[3];yy+=26){
       for(let xx=r2[0];xx<r2[0]+r2[2];xx+=26){
-        fl.fillStyle(((xx/26+yy/26)%2===0)?0xcfd6da:0xaab4ba,1);
+        const dark=(xx/26+yy/26)%2===0;
+        const v=(xx*7+yy*13)%5;
+        fl.fillStyle(dark?(v===0?0xa3adb3:(v===1?0xb2bcbf:0xaab4ba)):(v===0?0xc5ccd2:(v===1?0xd7dee2:0xcfd6da)),1);
         fl.fillRect(xx,yy,26,26);
+        fl.fillStyle(0x000000,0.10);fl.fillRect(xx,yy,26,2);fl.fillRect(xx,yy,2,26);
       }
     }
     fl.fillStyle(0x4a3a5e,1);fl.fillRect(r3[0],r3[1],r3[2],r3[3]);
-    fl.fillStyle(0x5c4a74,1);fl.fillEllipse(520,380,130,80);
+    for(let yy=r3[1]+10;yy<r3[1]+r3[3]-6;yy+=18){
+      for(let xx=r3[0]+10;xx<r3[0]+r3[2]-6;xx+=22){
+        fl.fillStyle(0x5a4a6e,0.5);fl.fillCircle(xx+((yy/18|0)%2)*11,yy,1.6);
+      }
+    }
+    fl.lineStyle(3,0x3c2f4e,1);fl.strokeRect(r3[0]+6,r3[1]+6,r3[2]-12,r3[3]-12);
 
     // --- Paredes ---
     this.allBodies=[];
@@ -702,16 +723,40 @@ class Casa extends Phaser.Scene{
       this.wallBodies.push(r);
       this.blockers.push([wdef[0]-wdef[2]/2,wdef[1]-wdef[3]/2,wdef[2],wdef[3]]);
     }
+    const wg=this.add.graphics().setDepth(4);
+    for(const wdef of WALLS){
+      wg.lineStyle(1.5,0x4a4a5e,0.9);
+      wg.strokeRect(wdef[0]-wdef[2]/2+1,wdef[1]-wdef[3]/2+1,wdef[2]-2,wdef[3]-2);
+    }
 
     // --- Muebles ---
     const fg=this.add.graphics().setDepth(2);
+    const shG=this.add.graphics().setDepth(1);
     for(const it of FURN){
+      shG.fillStyle(0x000000,0.20);shG.fillEllipse(it.x,it.y+it.h/2+3,it.w*0.92,9);
       this.drawFurn(fg,it);
       this.blockers.push([it.x-it.w/2,it.y-it.h/2,it.w,it.h]);
       const fc=this.add.rectangle(it.x,it.y,it.w,it.h,0x000000,0);
       this.physics.add.existing(fc,Phaser.Physics.Arcade.STATIC_BODY);
       this.allBodies.push(fc);
     }
+
+    // --- Decoración: cuadros torcidos, reloj, manta, libros ---
+    const pic=(px,py,ang,fw,fh,art)=>{
+      this.add.rectangle(px,py,fw,fh,0x8a5a34).setAngle(ang).setDepth(4);
+      this.add.rectangle(px,py,fw-6,fh-6,art).setAngle(ang).setDepth(4);
+    };
+    pic(16,140,5,24,18,0xc9d6c2);
+    pic(250,12,-4,26,20,0xd8cfae);
+    pic(784,150,6,22,16,0xc2cfd8);
+    pic(520,242,-6,22,16,0xd8b8c2);
+    this.add.circle(450,12,11,0x8a5a34).setDepth(4);
+    this.add.circle(450,12,8,0xf2ead8).setDepth(4);
+    this.add.rectangle(450,10,2,8,0x6b4a2e).setAngle(40).setDepth(4);
+    this.add.rectangle(450,13,2,7,0x6b4a2e).setAngle(-60).setDepth(4);
+    this.add.rectangle(145,383,26,14,0xd96a8a).setAngle(-8).setDepth(3);
+    this.add.rectangle(610,246,10,5,0x4a7ba6).setAngle(6).setDepth(3);
+    this.add.rectangle(618,243,12,5,0xc94444).setAngle(-5).setDepth(3);
 
     // --- Grifo de la cocina (distrae a los vecinos) ---
     const fgSink=this.add.graphics().setDepth(3);
@@ -727,6 +772,7 @@ class Casa extends Phaser.Scene{
     ];
 
     // --- Roomba (¡a Simón le encanta!) ---
+    this.rmSh=this.add.ellipse(450,199,40,12,0x000000,0.22).setDepth(3);
     const rm=this.physics.add.sprite(450,185,'roomba').setDepth(4);
     rm.body.setSize(34,26,true);
     rm.body.setCollideWorldBounds(true);
@@ -737,6 +783,7 @@ class Casa extends Phaser.Scene{
     const tp=TREE_POS[houseIdx];
     this.treePos=tp;
     this.drawTree(tp[0],tp[1]);
+    shG.fillStyle(0x000000,0.22);shG.fillEllipse(tp[0],tp[1]+40,86,20);
     this.blockers.push([tp[0]-40,tp[1]-40,80,76]);
     const trCol=this.add.rectangle(tp[0],tp[1]+14,38,30,0x000000,0);
     this.physics.add.existing(trCol,Phaser.Physics.Arcade.STATIC_BODY);
@@ -789,6 +836,7 @@ class Casa extends Phaser.Scene{
       const dObj=this.add.image(300,410,'perro').setDepth(5);
       this.physics.add.existing(dObj);
       this.dog={obj:dObj,mode:'home',pauseT:0,home:{x:300,y:410},spd:155};
+      this.dog.sh=this.add.ellipse(300,426,30,10,0x000000,0.22).setDepth(4);
       this.physics.add.overlap(this.player,dObj,()=>this.caught('🐶 ¡El perro te pilló!',this.dog));
     }
 
@@ -950,8 +998,9 @@ class Casa extends Phaser.Scene{
 
   mkRes(o){
     const obj=this.add.image(o.x,o.y,'vecino'+(this.res.length%3)).setDepth(5);
+    const sh=this.add.ellipse(o.x,o.y+14,26,9,0x000000,0.22).setDepth(4);
     const r={
-      obj,type:o.type,x1:o.x1,x2:o.x2,dir:o.dir||1,spd:o.spd||30,
+      sh,obj,type:o.type,x1:o.x1,x2:o.x2,dir:o.dir||1,spd:o.spd||30,
       lookT:0,scanT:3+Math.random()*4,scanning:0,
       awake:o.type!=='sleep',tx:o.x,ty:o.y,pauseT:0,zzzT:1,room:o.room,distractT:0,quietT:0,quietCd:0,spotT:0
     };
@@ -985,6 +1034,9 @@ class Casa extends Phaser.Scene{
         g.fillStyle(0x8a4a30,1);g.fillRoundedRect(x-9,y+h/2-16,18,16,4);
         g.fillStyle(0x3a9963,1);
         g.fillCircle(x-5,y-h/2+6,9);g.fillCircle(x+6,y-h/2+2,10);g.fillCircle(x,y-h/2+10,8);
+        g.fillStyle(0x2f7a4e,1);
+        g.fillEllipse(x-15,y-h/2+14,12,4.5);
+        g.fillEllipse(x+14,y-h/2+10,11,4);
         break;
       case 'counter':
         g.fillStyle(0xb9c2c9,1);g.fillRoundedRect(x-w/2,y-h/2,w,h,4);
@@ -1006,11 +1058,13 @@ class Casa extends Phaser.Scene{
         break;
       case 'ktable':
         g.fillStyle(0x8a5a34,1);g.fillRoundedRect(x-w/2,y-h/2,w,h,6);
+        this.woodGrain(g,x,y,w-10,h-8);
         g.fillStyle(0xf2ead8,1);g.fillCircle(x-16,y,7);g.fillCircle(x+18,y-6,7);
         g.fillStyle(0x8a4a30,1);g.fillCircle(x-16,y,4);g.fillCircle(x+18,y-6,4);
         break;
       case 'bed':
         g.fillStyle(0x6b4a34,1);g.fillRoundedRect(x-w/2,y-h/2,w,h,6);
+        this.woodGrain(g,x,y-h/2+11,w-12,12);
         g.fillStyle(0xf2ead8,1);g.fillRoundedRect(x-w/2+5,y-h/2+22,w-10,h-30,6);
         g.fillStyle(0xc94444,1);g.fillRoundedRect(x-w/2+5,y-h/2+58,w-10,h-70,6);
         g.fillStyle(0xffffff,1);g.fillRoundedRect(x-w/2+12,y-h/2+26,w-40,20,6);
@@ -1034,19 +1088,32 @@ class Casa extends Phaser.Scene{
         g.strokeRect(x-w/2+3,y-h/2+3,w-6,h-6);
         g.beginPath();g.moveTo(x-w/2,y-h/2);g.lineTo(x+w/2,y+h/2);g.strokePath();
         g.beginPath();g.moveTo(x+w/2,y-h/2);g.lineTo(x-w/2,y+h/2);g.strokePath();
+        this.woodGrain(g,x,y+h/2-5,w-10,6);
         break;
       case 'wardrobe':
         g.fillStyle(0x7a4a2e,1);g.fillRoundedRect(x-w/2,y-h/2,w,h,4);
         g.lineStyle(2,0x5a3a20,1);
         g.beginPath();g.moveTo(x,y-h/2);g.lineTo(x,y+h/2);g.strokePath();
         g.fillStyle(0xd8c090,1);g.fillCircle(x-5,y,2.5);g.fillCircle(x+5,y,2.5);
+        this.woodGrain(g,x,y-4,w-8,h-8);
         break;
       case 'nightstand':
         g.fillStyle(0x7a4a2e,1);g.fillRoundedRect(x-w/2,y-h/2,w,h,4);
         g.fillStyle(0xffd97a,0.35);g.fillCircle(x,y-24,11);
         g.fillStyle(0x8a5a34,1);g.fillRect(x-2,y-18,4,10);
         g.fillStyle(0xf2d898,1);g.fillTriangle(x-9,y-18,x+9,y-18,x,y-34);
+        this.woodGrain(g,x,y+4,w-8,14);
         break;
+    }
+  }
+
+  woodGrain(g,x,y,w,h){
+    g.lineStyle(1,0x000000,0.18);
+    for(let i=0;i<3;i++){
+      const yy=y-h/2+h*(0.25+0.25*i);
+      g.beginPath();g.moveTo(x-w/2+3,yy);
+      for(let k=1;k<=4;k++)g.lineTo(x-w/2+3+(w-6)*k/4,yy+Math.sin(i*2.1+k*1.7)*2);
+      g.strokePath();
     }
   }
 
@@ -1604,6 +1671,10 @@ class Casa extends Phaser.Scene{
         }else{dg.mode='home';dg.pauseT=0;}
       }
     }
+
+    for(const r of this.res){if(r.sh)r.sh.setPosition(r.obj.x,r.obj.y+14);}
+    if(this.dog&&this.dog.sh)this.dog.sh.setPosition(this.dog.obj.x,this.dog.obj.y+16);
+    if(this.rmSh&&this.roombaObj)this.rmSh.setPosition(this.roombaObj.x,this.roombaObj.y+14);
 
     // Salida por la chimenea
     if(this.taken===3&&Phaser.Math.Distance.Between(p.x,p.y,CHIMNEY.x,CHIMNEY.landY)<44){
