@@ -236,6 +236,9 @@ class Casa extends Phaser.Scene{
     this.fdir=1;
     this.state='caer';
     this.walkT=0;
+    this.landT=0;
+    this.watched=false;
+    this.dripT=0;
     this.walkPh=0;
     this.lastMoving=false;
     this.lastMode='walk';
@@ -644,6 +647,17 @@ class Casa extends Phaser.Scene{
     this.tweens.add({targets:t,y:t.y-18,alpha:0,duration:1100,onComplete:()=>t.destroy()});
   }
 
+  puff(x,y,color,r){
+    const c=this.add.circle(x,y,r,color,0.5).setDepth(3);
+    this.tweens.add({
+      targets:c,
+      x:x+(Math.random()*20-10),
+      y:y-4-Math.random()*8,
+      alpha:0,scale:{from:1,to:1.9},
+      duration:430,onComplete:()=>c.destroy()
+    });
+  }
+
   noise(px,py,radius,dur,resLook){
     for(const r of this.res){
       const d=Phaser.Math.Distance.Between(px,py,r.obj.x,r.obj.y);
@@ -787,8 +801,16 @@ class Casa extends Phaser.Scene{
       const jt=0.42;
       this.jumpAnim=(this.jumpAnim||0.42)-dt;
       this.z=Math.sin((1-this.jumpAnim/jt)*Math.PI)*26;
-      if(this.jumpAnim<=0){this.z=0;}
+      if(this.jumpAnim<=0){
+        this.z=0;
+        this.landT=0.18;
+        if(!this.roomba&&!this.hiding){
+          this.puff(p.x-9,p.y+11,0x8a7a5a,4);
+          this.puff(p.x+9,p.y+11,0x8a7a5a,4);
+        }
+      }
     }
+    if(this.landT>0)this.landT-=dt;
 
     if(tipPressed){
       if(this.roomba)this.exitRoomba();
@@ -860,6 +882,7 @@ class Casa extends Phaser.Scene{
         if(this.stepT<=0){
           this.stepT=mode==='run'?0.26:mode==='tip'?0.42:0.32;
           beep(this,mode==='run'?95:70,0.035,'square',mode==='tip'?0.015:0.04);
+          if(mode==='run')this.puff(p.x-this.fdir*8,p.y+11,0x8a7a5a,3.5);
         }
         this.lastMoving=true;
         this.lastMode=mode;
@@ -891,6 +914,7 @@ class Casa extends Phaser.Scene{
         };
       }
       const dd=Phaser.Math.Distance.Between(this.simon.x,this.simon.y,this.simonTarget.x,this.simonTarget.y);
+      this.simonHop=dd>6;
       if(dd>6){
         const nx=this.simon.x+(this.simonTarget.x-this.simon.x)/dd*95*dt;
         const ny=this.simon.y+(this.simonTarget.y-this.simon.y)/dd*95*dt;
@@ -921,6 +945,8 @@ class Casa extends Phaser.Scene{
           duration:600,ease:'Quad.easeIn',
           onComplete:()=>g.setVisible(false)
         });
+        this.puff(g.x,g.y-6,0xffd97a,6);
+        this.time.delayedCall(90,()=>this.puff(g.x-10,g.y-2,0xfff2b0,4));
         this.taken++;
         this.score+=100;
         this.hud.setText('🎁 '+this.taken+'/3 · '+this.cfg.name+' · '+this.score+' pts');
@@ -965,6 +991,11 @@ class Casa extends Phaser.Scene{
       wg.fillStyle(0x7ad9ff,0.8);wg.fillRect(557,58,8,18);
       wg.fillStyle(0x7ad9ff,0.6);wg.fillEllipse(561,84,wr,wr*0.4);
       wg.fillStyle(0xb8ecff,0.45);wg.fillEllipse(561,84,wr*0.5,wr*0.2);
+      this.dripT-=dt;
+      if(this.dripT<=0){
+        this.dripT=0.28;
+        this.puff(561+Math.random()*8-4,80,0x9ad7ff,3);
+      }
       if(!this.faucetDone&&this.faucetT>1){
         this.faucetDone=true;
         for(const r of this.res)r.distractT=7;
@@ -989,6 +1020,8 @@ class Casa extends Phaser.Scene{
         continue;
       }
       const vigilant=r.lookT>0||(r.type==='sleep'&&r.awake);
+      r.obj.setScale(1,1+0.025*Math.sin(this.time.now/300+rx));
+      r.obj.setAngle(vigilant?Math.sin(this.time.now/28)*5:0);
       if(vigilant){
         if(r.type==='sleep'){
           r.lookT-=dt;
@@ -1078,6 +1111,14 @@ class Casa extends Phaser.Scene{
       }
     }
 
+    // ¿Alguien te está vigilando ahora mismo?
+    this.watched=false;
+    if(!concealed){
+      for(const r of this.res){
+        if(r.lookT>0&&Phaser.Math.Distance.Between(r.obj.x,r.obj.y,p.x,p.y)<260){this.watched=true;break;}
+      }
+    }
+
     // Perro
     if(this.dog){
       const dg=this.dog;
@@ -1143,11 +1184,13 @@ class Casa extends Phaser.Scene{
     const cx=this.player.x,cy=this.player.y+9,z=this.z;
     const ph=this.walkPh,mo=this.lastMoving?1:0;
     const st=Math.sin(ph),st2=Math.sin(ph+Math.PI);
+    const land=this.landT>0?Math.sin((0.18-this.landT)/0.18*Math.PI)*5:0;
     g.fillStyle(0x000000,0.25*Math.max(0.2,1-z/50));
-    g.fillEllipse(cx,cy+3,26,8);
-    // Saco a la espalda (crece con los regalos)
+    g.fillEllipse(cx,cy+3,26+land*1.6,8);
+    // Saco a la espalda (crece con los regalos y rebota al andar)
     const taken=this.taken;
-    const sw=14+taken*6,sh=16+taken*8;
+    const jig=1+0.06*Math.sin(ph*2)*mo;
+    const sw=(14+taken*6)*jig,sh=(16+taken*8)*jig;
     const sx=cx-this.fdir*(14+taken*3),sy=cy-26-z;
     g.fillStyle(0x9a7b4f,1);
     g.fillEllipse(sx,sy,sw,sh);
@@ -1159,7 +1202,7 @@ class Casa extends Phaser.Scene{
     const bend=this.robbing>0?Math.sin((0.7-Math.min(this.robbing,0.7))/0.7*Math.PI):0;
     const crouch=(this.lastMode==='tip'&&this.lastMoving&&!this.busted)?3:0;
     const running=this.lastMode==='run'&&this.lastMoving&&!this.busted;
-    const by=cy-30-z-bob+bend*6+crouch;
+    const by=cy-30-z-bob+bend*6+crouch+land;
     g.lineStyle(3.5,0x3f8c38,1);
     g.beginPath();g.moveTo(cx-5,by+10);g.lineTo(cx-5+st*5*mo,cy-z+2);g.strokePath();
     g.beginPath();g.moveTo(cx+5,by+10);g.lineTo(cx+5+st2*5*mo,cy-z+2);g.strokePath();
@@ -1178,29 +1221,41 @@ class Casa extends Phaser.Scene{
     g.fillEllipse(cx,by,24,20);
     g.fillStyle(0x7ccf68,1);
     g.fillEllipse(cx,by+4,14,10);
+    const lean=this.lastMode==='run'&&this.lastMoving&&!this.busted?this.fdir*3.5:0;
+    const hx=cx+lean;
     g.fillStyle(0x59b04a,1);
-    g.fillCircle(cx,by-14,11);
+    g.fillCircle(hx,by-14,11);
     g.fillStyle(0x3f8c38,1);
-    g.fillTriangle(cx-11,by-14,cx-7,by-11,cx-10,by-9);
-    g.fillTriangle(cx+11,by-14,cx+7,by-11,cx+10,by-9);
+    g.fillTriangle(hx-11,by-14,hx-7,by-11,hx-10,by-9);
+    g.fillTriangle(hx+11,by-14,hx+7,by-11,hx+10,by-9);
     if(this.busted){
       g.fillStyle(0xffe95c,1);
-      g.fillCircle(cx-4*this.fdir,by-15,4.2);
-      g.fillCircle(cx+4*this.fdir,by-15,4.2);
+      g.fillCircle(hx-4*this.fdir,by-15,4.2);
+      g.fillCircle(hx+4*this.fdir,by-15,4.2);
       g.fillStyle(0x222222,1);
-      g.fillCircle(cx-4*this.fdir,by-15,1.6);
-      g.fillCircle(cx+4*this.fdir,by-15,1.6);
+      g.fillCircle(hx-4*this.fdir,by-15,1.6);
+      g.fillCircle(hx+4*this.fdir,by-15,1.6);
       g.fillStyle(0x1c1c24,1);
-      g.fillEllipse(cx,by-9.5,4.5,6);
+      g.fillEllipse(hx,by-9.5,4.5,6);
     }else{
       g.fillStyle(0xffe95c,1);
-      g.fillCircle(cx-4*this.fdir,by-15,2.8);
-      g.fillCircle(cx+4*this.fdir,by-15,2.8);
+      g.fillCircle(hx-4*this.fdir,by-15,2.8);
+      g.fillCircle(hx+4*this.fdir,by-15,2.8);
       g.fillStyle(0x222222,1);
-      g.fillCircle(cx-4.6*this.fdir,by-15,1.2);
-      g.fillCircle(cx+3.4*this.fdir,by-15,1.2);
+      g.fillCircle(hx-4.6*this.fdir,by-15,1.2);
+      g.fillCircle(hx+3.4*this.fdir,by-15,1.2);
       g.lineStyle(1.6,0x2a5a26,1);
-      g.beginPath();g.arc(cx,by-11,4.5,0.3,2.8);g.strokePath();
+      g.beginPath();g.arc(hx,by-11,4.5,0.3,2.8);g.strokePath();
+    }
+    if(this.watched&&!this.busted&&!running){
+      g.fillStyle(0x9ad7ff,1);
+      g.fillEllipse(hx+this.fdir*13,by-20,3,5.5);
+      g.fillStyle(0xffffff,0.5);
+      g.fillEllipse(hx+this.fdir*13,by-22,1.2,2);
+      g.lineStyle(2.5,0xffe95c,1);
+      g.beginPath();g.moveTo(cx,by-44);g.lineTo(cx,by-36);g.strokePath();
+      g.fillStyle(0xffe95c,1);
+      g.fillCircle(cx,by-33,1.8);
     }
     if(running){
       g.fillStyle(0x9ad7ff,1);
@@ -1209,16 +1264,19 @@ class Casa extends Phaser.Scene{
     }
     const tilt=-this.fdir*3+st*1.5*mo;
     g.fillStyle(0xd93b3b,1);
-    g.fillTriangle(cx-12,by-21,cx+12,by-21,cx+6+tilt,by-34);
+    g.fillTriangle(hx-12,by-21,hx+12,by-21,hx+6+tilt,by-34);
     g.fillStyle(0xffffff,1);
-    g.fillRoundedRect(cx-13,by-23,26,5,2);
-    g.fillCircle(cx+6+tilt,by-33,3.4);
+    g.fillRoundedRect(hx-13,by-23,26,5,2);
+    g.fillCircle(hx+6+tilt,by-33,3.4);
   }
 
   drawSimon(x,y){
     const g=this.sG;
     g.clear();
-    const cx=x,cy=y;
+    let cx=x,cy=y;
+    if(this.roomba){cy+=Math.sin(this.time.now/60)*0.8;}
+    else if(this.simonHop){cy-=Math.abs(Math.sin(this.time.now/140))*3;}
+    if(this.misching>0){cx+=Math.sin(this.time.now/22)*3;}
     const by=cy-10;
     g.fillStyle(0x000000,0.2);
     g.fillEllipse(cx,cy+2,18,5);
