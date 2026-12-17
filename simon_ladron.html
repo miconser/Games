@@ -1862,8 +1862,7 @@ class Casa extends Phaser.Scene{
       const key=run?'simonRun':'simonIdle';
       if(this.simonSpr.texture.key!==key)this.simonSpr.setTexture(key);
       const h=run?24:28;
-      const tex=this.simonSpr.texture;
-      const sb=h/tex.height;
+      const sb=h/(this.simonSpr.height||h);
       const br=this.simonHop?1+Math.sin(this.simonPh)*0.05:1+Math.sin(this.time.now/320)*0.02;
       this.simonSpr.setScale(sb/br,sb*br);
       this.simonSpr.setPosition(cx,cy+2);
