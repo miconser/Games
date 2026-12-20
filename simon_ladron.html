@@ -163,6 +163,9 @@ class Portada extends Phaser.Scene{
     this.load.image('simonIdle','simon_idle.png');
     for(let i=1;i<=8;i++)this.load.image('simonRun'+i,'simon_run'+i+'.png');
     this.load.image('simonSit','simon_sit.png');
+    this.load.image('grinchIdle','grinch_idle.png');
+    this.load.image('grinchTip','grinch_tip.png');
+    for(let i=1;i<=6;i++)this.load.image('grinchRun'+i,'grinch_run'+i+'.png');
     this.load.on('loaderror',()=>{});
   }
   create(){
@@ -862,6 +865,42 @@ class Casa extends Phaser.Scene{
       this.simonSpr=this.add.image(this.simon.x,this.simon.y,'simonIdle').setOrigin(0.5,1).setDepth(6);
       this.simonPrevX=this.simon.x;
       this.simonDir=1;
+      this.simonFrameH={};
+      for(const k of ['simonIdle','simonSit','simonRun1','simonRun2','simonRun3','simonRun4','simonRun5','simonRun6','simonRun7','simonRun8']){
+        if(!this.textures.exists(k))continue;
+        const src=this.textures.get(k).getSourceImage();
+        const w=src.width,hh=src.height;
+        if(!w||!hh)continue;
+        let data=null;
+        if(src.getContext){const c2=src.getContext('2d');if(c2){try{data=c2.getImageData(0,0,w,hh).data;}catch(e){}}}
+        if(!data&&typeof document!=='undefined'){
+          const cv=document.createElement('canvas');cv.width=w;cv.height=hh;
+          const c2=cv.getContext?cv.getContext('2d'):null;
+          if(c2){try{c2.drawImage(src,0,0);data=c2.getImageData(0,0,w,hh).data;}catch(e){}}
+        }
+        if(!data)continue;
+        let y0=-1,y1=-1;
+        for(let y=0;y<hh;y++){
+          let any=false;
+          for(let x=0;x<w;x++){if(data[(y*w+x)*4+3]>40){any=true;break;}}
+          if(any){if(y0<0)y0=y;y1=y;}
+        }
+        if(y0<0||y1<y0)continue;
+        this.simonFrameH[k]={h:y1-y0+1,pad:hh-1-y1};
+      }
+    }
+
+    // --- Grinch con sprite animado ---
+    this.grinchSpr=null;
+    this.grinchScale=0.34;
+    const gks=['grinchIdle','grinchTip','grinchRun1','grinchRun2','grinchRun3','grinchRun4','grinchRun5','grinchRun6'].filter(k=>this.textures.exists(k));
+    if(gks.length){
+      let mh=1;
+      const tmps=[];
+      for(const k of gks){const t=this.add.image(0,0,k);mh=Math.max(mh,t.height);tmps.push(t);}
+      tmps.forEach(t=>t.destroy());
+      this.grinchScale=58/mh;
+      this.grinchSpr=this.add.image(this.player.x,this.player.y,gks.find(k=>k.indexOf('Run')===0)||gks[0]).setOrigin(0.5,1).setDepth(6.5).setVisible(false);
     }
 
     // Caída por la chimenea
@@ -1790,6 +1829,21 @@ class Casa extends Phaser.Scene{
     g.fillEllipse(sx,sy-sh/2+2,8,5);
     g.lineStyle(1.5,0x7a5f3a,1);
     g.beginPath();g.arc(sx,sy+2,sw*0.28,0.5,2.4);g.strokePath();
+    if(this.grinchSpr){
+      if(this.state==='jugar'&&!this.busted&&this.robbing<=0&&!this.hiding){
+        const spr=this.grinchSpr;
+        spr.setVisible(true).setPosition(cx,cy+4-z).setScale(this.grinchScale);
+        spr.setFlipX(this.fdir<0);
+        let key;
+        if(!this.lastMoving)key=this.textures.exists('grinchIdle')?'grinchIdle':'grinchRun1';
+        else if(this.lastMode==='tip'&&this.textures.exists('grinchTip'))key='grinchTip';
+        else{
+          const rt=['grinchRun1','grinchRun2','grinchRun3','grinchRun4','grinchRun5','grinchRun6'].filter(k=>this.textures.exists(k));
+          key=rt.length?rt[Math.floor(this.walkPh/2)%rt.length]:'grinchRun1';
+        }
+        spr.setTexture(key);
+      }else this.grinchSpr.setVisible(false);
+    }
     const bob=Math.abs(st)*2*mo;
     const bend=this.robbing>0?Math.sin((0.7-Math.min(this.robbing,0.7))/0.7*Math.PI):0;
     const crouch=(this.lastMode==='tip'&&this.lastMoving&&!this.busted)?3:0;
@@ -1889,15 +1943,16 @@ class Casa extends Phaser.Scene{
         this.simonFade=0;
       }
       this.simonFade=Math.min(1,(this.simonFade||1)+this.game.loop.delta/1000*12);
-      const h=key==='simonSit'?24:(run?23:26);
-      const sb=h/(this.simonSpr.height||h);
+      const h=key==='simonSit'?24:26;
       const hop=this.simonHop?Math.abs(Math.sin(this.simonPh*2)):0;
       const br=1+(this.simonHop?0.12*hop:0.035*Math.sin(this.time.now/300));
       const wob=this.simonHop?Math.sin(this.simonPh*2+0.8)*8:(this.misching>0?Math.sin(this.time.now/26)*6:Math.sin(this.time.now/520)*1.6);
       for(const sp of [this.simonSpr,this.simonSprB]){
         if(!sp)continue;
-        sp.setScale(sb/br,sb*br);
-        sp.setPosition(cx,cy+2-hop*3);
+        const f2=this.simonFrameH&&this.simonFrameH[sp.texture.key];
+        const s2=f2?h/f2.h:h/(sp.height||h);
+        sp.setScale(s2/br,s2*br);
+        sp.setPosition(cx,cy+2+(f2?f2.pad*s2:0)-hop*3);
         sp.setFlipX(this.simonDir<0);
         sp.setAngle(wob);
       }
