@@ -161,10 +161,7 @@ class Portada extends Phaser.Scene{
   preload(){
     this.load.image('caratula',CARATULA);
     this.load.image('simonIdle','simon_idle.png');
-    this.load.image('simonRun','simon_run.png');
-    this.load.image('simonRun2','simon_run2.png');
-    this.load.image('simonRun3','simon_run3.png');
-    this.load.image('simonRun4','simon_run4.png');
+    for(let i=1;i<=8;i++)this.load.image('simonRun'+i,'simon_run'+i+'.png');
     this.load.image('simonSit','simon_sit.png');
     this.load.on('loaderror',()=>{});
   }
@@ -859,7 +856,6 @@ class Casa extends Phaser.Scene{
     this.simonSpr=null;
     this.simonSprB=null;
     this.simonFade=1;
-    this.simonSeq=null;
     this.simonIdleT=0;
     this.simonStuck=0;
     if(this.textures.exists('simonIdle')){
@@ -1879,19 +1875,12 @@ class Casa extends Phaser.Scene{
       const dxm=cx-this.simonPrevX;
       if(this.misching<=0&&Math.abs(dxm)>0.6)this.simonDir=dxm>0?1:-1;
       this.simonPrevX=cx;
-      const run=this.textures.exists('simonRun')&&(this.simonHop||this.misching>0);
+      const run=this.textures.exists('simonRun1')&&(this.simonHop||this.misching>0);
       if(this.simonHop||this.misching>0)this.simonIdleT=0;else this.simonIdleT+=this.game.loop.delta/1000;
       let key='simonIdle';
       if(run){
-        const rt=['simonRun','simonRun2','simonRun3','simonRun4'].filter(k=>this.textures.exists(k));
-        if(rt.length){
-          if(!this.simonSeq){
-            this.simonSeq=[];
-            for(let i=0;i<rt.length;i++)this.simonSeq.push(i);
-            for(let i=rt.length-2;i>0;i--)this.simonSeq.push(i);
-          }
-          key=rt[this.simonSeq[Math.floor(this.simonPh/2.5)%this.simonSeq.length]];
-        }
+        const rt=['simonRun1','simonRun2','simonRun3','simonRun4','simonRun5','simonRun6','simonRun7','simonRun8'].filter(k=>this.textures.exists(k));
+        if(rt.length)key=rt[Math.floor(this.simonPh/2.5)%rt.length];
       }else if(this.textures.exists('simonSit')&&this.misching<=0&&this.simonIdleT>2.5)key='simonSit';
       if(this.simonSpr.texture.key!==key){
         if(!this.simonSprB)this.simonSprB=this.add.image(cx,cy,this.simonSpr.texture.key).setOrigin(0.5,1).setDepth(6);
@@ -1905,13 +1894,11 @@ class Casa extends Phaser.Scene{
       const hop=this.simonHop?Math.abs(Math.sin(this.simonPh*2)):0;
       const br=1+(this.simonHop?0.12*hop:0.035*Math.sin(this.time.now/300));
       const wob=this.simonHop?Math.sin(this.simonPh*2+0.8)*8:(this.misching>0?Math.sin(this.time.now/26)*6:Math.sin(this.time.now/520)*1.6);
-      const fcOf=k=>k==='simonRun3'||k==='simonRun4'?-1:1;
       for(const sp of [this.simonSpr,this.simonSprB]){
         if(!sp)continue;
         sp.setScale(sb/br,sb*br);
         sp.setPosition(cx,cy+2-hop*3);
-        const k2=sp.texture.key;
-        sp.setFlipX(fcOf(k2)>0?this.simonDir<0:this.simonDir>0);
+        sp.setFlipX(this.simonDir<0);
         sp.setAngle(wob);
       }
       this.simonSpr.setAlpha(this.simonFade);
