@@ -163,6 +163,9 @@ class Portada extends Phaser.Scene{
     this.load.image('simonIdle','simon_idle.png');
     for(let i=1;i<=8;i++)this.load.image('simonRun'+i,'simon_run'+i+'.png');
     this.load.image('simonSit','simon_sit.png');
+    this.load.image('grinchIdle','grinch_idle.png');
+    this.load.image('grinchTip','grinch_tip.png');
+    for(let i=1;i<=6;i++)this.load.image('grinchRun'+i,'grinch_run'+i+'.png');
     this.load.on('loaderror',()=>{});
   }
   create(){
@@ -862,6 +865,19 @@ class Casa extends Phaser.Scene{
       this.simonSpr=this.add.image(this.simon.x,this.simon.y,'simonIdle').setOrigin(0.5,1).setDepth(6);
       this.simonPrevX=this.simon.x;
       this.simonDir=1;
+    }
+
+    // --- Grinch con sprite animado ---
+    this.grinchSpr=null;
+    this.grinchScale=0.34;
+    const gks=['grinchIdle','grinchTip','grinchRun1','grinchRun2','grinchRun3','grinchRun4','grinchRun5','grinchRun6'].filter(k=>this.textures.exists(k));
+    if(gks.length){
+      let mh=1;
+      const tmps=[];
+      for(const k of gks){const t=this.add.image(0,0,k);mh=Math.max(mh,t.height);tmps.push(t);}
+      tmps.forEach(t=>t.destroy());
+      this.grinchScale=58/mh;
+      this.grinchSpr=this.add.image(this.player.x,this.player.y,gks.find(k=>k.indexOf('Run')===0)||gks[0]).setOrigin(0.5,1).setDepth(6.5).setVisible(false);
     }
 
     // Caída por la chimenea
@@ -1790,6 +1806,21 @@ class Casa extends Phaser.Scene{
     g.fillEllipse(sx,sy-sh/2+2,8,5);
     g.lineStyle(1.5,0x7a5f3a,1);
     g.beginPath();g.arc(sx,sy+2,sw*0.28,0.5,2.4);g.strokePath();
+    if(this.grinchSpr){
+      if(this.state==='jugar'&&!this.busted&&this.robbing<=0&&!this.hiding){
+        const spr=this.grinchSpr;
+        spr.setVisible(true).setPosition(cx,cy+4-z).setScale(this.grinchScale);
+        spr.setFlipX(this.fdir<0);
+        let key;
+        if(!this.lastMoving)key=this.textures.exists('grinchIdle')?'grinchIdle':'grinchRun1';
+        else if(this.lastMode==='tip'&&this.textures.exists('grinchTip'))key='grinchTip';
+        else{
+          const rt=['grinchRun1','grinchRun2','grinchRun3','grinchRun4','grinchRun5','grinchRun6'].filter(k=>this.textures.exists(k));
+          key=rt.length?rt[Math.floor(this.walkPh/2)%rt.length]:'grinchRun1';
+        }
+        spr.setTexture(key);
+      }else this.grinchSpr.setVisible(false);
+    }
     const bob=Math.abs(st)*2*mo;
     const bend=this.robbing>0?Math.sin((0.7-Math.min(this.robbing,0.7))/0.7*Math.PI):0;
     const crouch=(this.lastMode==='tip'&&this.lastMoving&&!this.busted)?3:0;
