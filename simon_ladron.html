@@ -1042,6 +1042,7 @@ class Casa extends Phaser.Scene{
   }
 
   drawEyes(){
+    if(this.grinchSpr)this.grinchSpr.setVisible(false);
     const g=this.pG;
     g.clear();
     const cx=this.hideAt.x,cy=this.hideAt.y-8;
@@ -1788,6 +1789,7 @@ class Casa extends Phaser.Scene{
   }
 
   drawRide(){
+    if(this.grinchSpr)this.grinchSpr.setVisible(false);
     const g=this.pG;
     g.clear();
     const rx=this.roomba.x-13,ry=this.roomba.y-14;
@@ -1824,17 +1826,17 @@ class Casa extends Phaser.Scene{
     // Saco a la espalda (crece con los regalos y rebota al andar)
     const tieneRoba=this.textures.exists('grinchRoba1')&&this.textures.exists('grinchRoba2');
     const tieneVaya=this.textures.exists('grinchVaya');
-    const sprActivo=this.grinchSpr&&this.state==='jugar'&&!this.hiding&&(this.robbing<=0||tieneRoba)&&(!this.busted||tieneVaya);
+    const sprActivo=this.grinchSpr&&(this.state==='jugar'||(this.state==='fin'&&this.busted))&&!this.hiding&&(this.robbing<=0||tieneRoba)&&(!this.busted||tieneVaya);
     let spriteKey=null;
     if(sprActivo){
       const spr=this.grinchSpr;
       spr.setVisible(true).setPosition(cx,cy+4-z).setScale(this.grinchScale);
       spr.setFlipX(this.fdir<0);
-      if(this.robbing>0&&tieneRoba){
+      if(this.busted&&tieneVaya){
+        spriteKey='grinchVaya';
+      }else if(this.robbing>0&&tieneRoba){
         const rb=['grinchRoba1','grinchRoba2'].filter(k=>this.textures.exists(k));
         spriteKey=rb[Math.floor((0.7-Math.min(this.robbing,0.7))/0.35)%rb.length];
-      }else if(this.busted&&tieneVaya){
-        spriteKey='grinchVaya';
       }else if(!this.lastMoving)spriteKey=this.textures.exists('grinchIdle')?'grinchIdle':'grinchRun1';
       else if(this.lastMode==='tip'){
         const tt=['grinchTip1','grinchTip2','grinchTip3'].filter(k=>this.textures.exists(k));
