@@ -1830,7 +1830,7 @@ class Casa extends Phaser.Scene{
     let spriteKey=null;
     if(sprActivo){
       const spr=this.grinchSpr;
-      spr.setVisible(true).setPosition(cx,cy+4-z).setScale(this.grinchScale);
+      spr.setVisible(true).setPosition(cx,cy+4-z);
       spr.setFlipX(this.fdir<0);
       if(this.busted&&tieneVaya){
         spriteKey='grinchVaya';
@@ -1846,6 +1846,9 @@ class Casa extends Phaser.Scene{
         spriteKey=rt.length?rt[Math.floor(this.walkPh/2)%rt.length]:'grinchRun1';
       }
       spr.setTexture(spriteKey);
+      const source=this.textures.get(spriteKey).getSourceImage();
+      const robbingSprite=spriteKey==='grinchRoba1'||spriteKey==='grinchRoba2';
+      spr.setScale(robbingSprite?this.grinchScale:58/source.height);
     }else if(this.grinchSpr)this.grinchSpr.setVisible(false);
     const taken=this.taken;
     const sacoPintado=spriteKey==='grinchRoba2';
