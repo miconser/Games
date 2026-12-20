@@ -48,24 +48,34 @@ let score=0,rep=5,streak=0,gameT=0,record=0;
 let fire=70,smoke=10,ventCd=0;
 let hand=null;            // {t:'ing',k} | {t:'dish',k,st}
 let pass={dish:null};     // plato en el mostrador (el camarero lo lleva)
-let spawnT=4,catT=14;
+let spawnT=4,catT=14,pestT=10;
 let floaties=[],puffs=[],confetti=[];
+let pests=[],inspector=null,overReason='',unlockedPests=[];
 try{record=parseInt(localStorage.getItem('barbacoa_record')||'0')||0;}catch(e){}
 
-const INGS=['pollo','carne','fideos','huevo','agua','alga','harina','fresa','salchicha','fruta','caca'];
-const INGN={pollo:'Pollo',carne:'Ternera',fideos:'Fideos',huevo:'Huevo',agua:'Agua',alga:'Alga',harina:'Harina',fresa:'Fresa',salchicha:'Salchicha',fruta:'Fruta',caca:'Caca'};
+const INGS=['pollo','carne','fideos','huevo','agua','alga','harina','fresa','salchicha','fruta','caca','cucaracha','rata'];
+const INGN={pollo:'Pollo',carne:'Ternera',fideos:'Fideos',huevo:'Huevo',agua:'Agua',alga:'Alga',harina:'Harina',fresa:'Fresa',salchicha:'Salchicha',fruta:'Fruta',caca:'Caca',cucaracha:'Cucaracha',rata:'Rata'};
+const PESTS=['cucaracha','rata'],PEST_LIMIT=5;
 const POTR={};POTR['fideos,huevo']='ramen';POTR['fideos,huevo,alga']='ramen';
 POTR['agua,alga']='sopa';POTR['agua,alga,huevo']='sopa';POTR['agua,huevo']='sopa';POTR['fruta,fruta']='frutas';
 const OVENR={};OVENR['fresa,harina']='tarta';
-const GRILLD={pollo:'pollo',carne:'ternera',salchicha:'salchichas',caca:'caca'};
+const GRILLD={pollo:'pollo',carne:'ternera',salchicha:'salchichas',caca:'caca',cucaracha:'cucaracha',rata:'rata'};
 const TIPOS=['pirata','vaquero','indio','perro','anciano','nino','policia','obrero','empresario','basket','bailarina','dragon','robot','princesa','demonio','monja','inventor'];
 let comboDia='tarta';
 
 let grill=[{k:null,t:0},{k:null,t:0}];   // k: 'pollo'|'carne' crudos, t acumulados
-let pot={items:[],t:0,out:null},oven={items:[],t:0,out:null};
+let pot={items:[],t:0,out:null,plaga:null},oven={items:[],t:0,out:null,plaga:null};
 let tables=[];let customers=[];
 let waiter={x:0,y:0,st:'idle',tx:0,ty:0,dish:null,tg:-1,trip:false,fallT:0,holdT:0,anim:0};
 let cat={on:false,x:0,y:0,tx:0,ty:0,st:'',t:0,timer:14,anim:0,has:false,stole:null};
+
+function availableINGS(){return INGS.filter(k=>!PESTS.includes(k)||unlockedPests.includes(k));}
+function cookResult(items,recipes){
+ const plaga=items.find(k=>PESTS.includes(k))||null;
+ const base=items.filter(k=>!PESTS.includes(k));
+ const key=base.slice().sort().join(',');
+ return {k:plaga?(base.length?recipes[key]||'raro':plaga):recipes[key]||'raro',plaga};
+}
 
 function orderPool(){
  const p=['pollo','ternera','chuches','choco','salchichas'];
@@ -77,9 +87,11 @@ function orderPool(){
 function reset(){
  score=0;rep=5;streak=0;gameT=0;fire=70;smoke=10;ventCd=0;hand=null;
  grill=[{k:null,t:0},{k:null,t:0}];
- pot={items:[],t:0,out:null};oven={items:[],t:0,out:null};
+ pot={items:[],t:0,out:null,plaga:null};oven={items:[],t:0,out:null,plaga:null};
  pass.dish=null;customers=[];tables=[];floaties=[];puffs=[];confetti=[];
+ pests=[];inspector=null;overReason='';unlockedPests=[];pestT=8+Math.random()*6;
  spawnT=3;catT=16+Math.random()*10;
+ layout();
  waiter={x:0,y:0,st:'idle',tx:0,ty:0,dish:null,tg:-1,trip:false,fallT:0,holdT:0,anim:0};
  waiter.x=L.pass.x;waiter.y=L.pass.y;
  cat={on:false,x:0,y:0,tx:0,ty:0,st:'',t:0,timer:16+Math.random()*12,anim:0};
@@ -102,10 +114,12 @@ function layout(){
  L.vent={x:KX-46,y:6,w:38,h:34};
  L.pantry={x:8,y:L.wood.y+52,w:KX-16,h:H*0.27};
  L.pcells=[];
- const pc=Math.min(52,(KX-24)/3),py=(L.pantry.h-20)/4;
- for(let i=0;i<11;i++){
+ const avail=availableINGS(),rows=Math.ceil(avail.length/3);
+ L.pantryRows=rows;
+ const pc=Math.min(52,(KX-24)/3),py=(L.pantry.h-20)/rows;
+ for(let i=0;i<avail.length;i++){
   const cx=L.pantry.x+12+(i%3)*pc, cy=L.pantry.y+16+Math.floor(i/3)*py;
-  L.pcells.push({k:INGS[i],x:cx,y:cy,s:pc*0.52,cx:cx+pc/2,cy:cy+py/2,r:Math.min(pc,py)*0.42});
+  L.pcells.push({k:avail[i],x:cx,y:cy,s:pc*0.52,cx:cx+pc/2,cy:cy+py/2,r:Math.min(pc,py)*0.42});
  }
  L.stations={x:8,y:L.pantry.y+L.pantry.h+6,w:KX-16,h:H*0.16};
  L.pot={x:L.stations.x+L.stations.w*0.16,y:L.stations.y+L.stations.h*0.55,r:Math.min(24,KX*0.1)};
@@ -129,18 +143,21 @@ function hit(x,y,r){const dx=x-r.cx,dy=y-r.cy;return dx*dx+dy*dy<=r.r*r.r;}
 cv.addEventListener('pointerdown',e=>{
  if(state!=='play')return;
  const x=e.clientX,y=e.clientY;
+ for(let i=pests.length-1;i>=0;i--){const p=pests[i];if(Math.hypot(x-p.x,y-p.y)<30){catchPest(p);return;}}
  // gato
  if(cat.on&&cat.st!=='flee'&&Math.hypot(x-cat.x,y-cat.y)<34){shooCat();return;}
  // servir: toca al cliente al que quieres llevar el plato
- if(waiter.dish||pass.dish||(hand&&hand.t==='dish')){
+ const pestHand=hand&&hand.t==='ing'&&PESTS.includes(hand.k);
+ if(waiter.dish||pass.dish||(hand&&hand.t==='dish')||pestHand){
   let hit=-1,hd=1e9;
   for(let i=0;i<6;i++)for(const c of tables[i].custs){
    if(c.st==='wait'){const sp=seatPos(i,c.seat);
     const d=Math.hypot(x-sp[0],y-(sp[1]-25));
     if(d<60&&d<hd){hd=d;hit=i;}}}
   if(hit>=0){
-   if(hand&&hand.t==='dish'){waiter.dish={k:hand.k,st:hand.st};hand=null;waiter.trip=Math.random()<0.25;waiter.fallT=0.6;}
-   else if(pass.dish){waiter.dish=pass.dish;pass.dish=null;waiter.trip=Math.random()<0.25;waiter.fallT=0.6;}
+   if(pestHand){waiter.dish={k:hand.k,st:'ready',plaga:hand.k};hand=null;waiter.trip=Math.random()<0.25;waiter.fallT=0.6;}
+   else if(hand&&hand.t==='dish'){waiter.dish={k:hand.k,st:hand.st,plaga:hand.plaga||null};hand=null;waiter.trip=Math.random()<0.25;waiter.fallT=0.6;}
+   else if(pass.dish){waiter.dish={k:pass.dish.k,st:pass.dish.st,plaga:pass.dish.plaga||null};pass.dish=null;waiter.trip=Math.random()<0.25;waiter.fallT=0.6;}
    waiter.tg=hit;waiter.st='walk';waiter.holdT=0;return;
   }
  }
@@ -160,39 +177,47 @@ cv.addEventListener('pointerdown',e=>{
 function tapIng(k){hand={t:'ing',k};}
 function tapGrill(i){
  const s=grill[i];
- if(!hand&&s.k){const stg=s.t<6?'raw':s.t<9.5?'ready':'burnt';hand={t:'dish',k:GRILLD[s.k]||s.k,st:stg};grill[i]={k:null,t:0};return;}
- if(hand&&hand.t==='ing'&&(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca')&&!s.k){grill[i]={k:hand.k,t:0};hand=null;}
+ if(!hand&&s.k){const stg=s.t<6?'raw':s.t<9.5?'ready':'burnt';hand={t:'dish',k:GRILLD[s.k]||s.k,st:stg,plaga:s.plaga||null};grill[i]={k:null,t:0};return;}
+ if(hand&&hand.t==='ing'&&(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca'||PESTS.includes(hand.k))&&!s.k){grill[i]={k:hand.k,t:0,plaga:PESTS.includes(hand.k)?hand.k:null};hand=null;}
 }
 function tapPot(){
- if(!hand&&pot.out){hand={t:'dish',k:pot.out,st:'ready'};pot.out=null;return;}
+ if(!hand&&pot.out){hand={t:'dish',k:pot.out,st:'ready',plaga:pot.plaga||null};pot.out=null;pot.plaga=null;return;}
  if(hand&&hand.t==='ing'){
-  if(hand.k!=='fideos'&&hand.k!=='huevo'&&hand.k!=='agua'&&hand.k!=='alga'&&hand.k!=='fruta'){
+  if(hand.k!=='fideos'&&hand.k!=='huevo'&&hand.k!=='agua'&&hand.k!=='alga'&&hand.k!=='fruta'&&!PESTS.includes(hand.k)){
    floaties.push({x:L.pot.x,y:L.pot.y-42,txt:'ahi no!',c:'#ff8060',t:1,s:14});return;}
-  if(pot.items.length<3){pot.items.push(hand.k);hand=null;pot.t=0;pot.out=null;}
+  if(pot.items.length<3){pot.items.push(hand.k);hand=null;pot.t=0;pot.out=null;pot.plaga=null;}
  }
 }
 function tapOven(){
- if(!hand&&oven.out){hand={t:'dish',k:oven.out,st:'ready'};oven.out=null;return;}
+ if(!hand&&oven.out){hand={t:'dish',k:oven.out,st:'ready',plaga:oven.plaga||null};oven.out=null;oven.plaga=null;return;}
  if(hand&&hand.t==='ing'){
-  if(hand.k!=='harina'&&hand.k!=='fresa'){
+  if(hand.k!=='harina'&&hand.k!=='fresa'&&!PESTS.includes(hand.k)){
    floaties.push({x:L.ovenS.x,y:L.ovenS.y-46,txt:'ahi no!',c:'#ff8060',t:1,s:14});return;}
-  if(oven.items.length<2){oven.items.push(hand.k);hand=null;oven.t=0;oven.out=null;}
+  if(oven.items.length<2){oven.items.push(hand.k);hand=null;oven.t=0;oven.out=null;oven.plaga=null;}
  }
 }
 function tapPass(){
- if(!hand&&pass.dish){hand={t:'dish',k:pass.dish.k,st:pass.dish.st};pass.dish=null;return;}
- if(hand&&hand.t==='dish'&&!pass.dish){pass.dish={k:hand.k,st:hand.st};hand=null;ring();}
+ if(!hand&&pass.dish){hand={t:'dish',k:pass.dish.k,st:pass.dish.st,plaga:pass.dish.plaga||null};pass.dish=null;return;}
+ if(hand&&hand.t==='dish'&&!pass.dish){pass.dish={k:hand.k,st:hand.st,plaga:hand.plaga||null};hand=null;ring();}
 }
 function ring(){floaties.push({x:L.pass.x,y:L.pass.y-30,txt:'\uD83D\uDD14',c:'#ffd060',t:1.2,s:20});}
 function glow(x,y,r,c){const p=0.5+Math.sin(gameT*5)*0.5;ctx.strokeStyle=c;ctx.globalAlpha=0.35+p*0.55;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+4+p*3,0,7);ctx.stroke();ctx.globalAlpha=1;}
 function tapTrash(){
  if(hand){hand=null;return;}
- if(pot.out){pot.out=null;return;}
- if(oven.out){oven.out=null;return;}
+ if(pot.out){pot.out=null;pot.plaga=null;return;}
+ if(oven.out){oven.out=null;oven.plaga=null;return;}
 }
 function addWood(){fire=Math.min(100,fire+30);floaties.push({x:L.wood.x+L.wood.w/2,y:L.wood.y,txt:'+'+Math.round(fire),c:'#ff9040',t:0.9,s:13});}
 function tapVent(){if(ventCd<=0){smoke=Math.max(0,smoke-28);ventCd=5;floaties.push({x:L.vent.x+19,y:L.vent.y+40,txt:'\u26A1',c:'#9adcff',t:0.8,s:16});}}
 function shooCat(){cat.st='flee';cat.t=0;score+=50;floaties.push({x:cat.x,y:cat.y-24,txt:'+50',c:'#9dff70',t:1,s:15});}
+function catchPest(p){
+ const ix=pests.indexOf(p);if(ix>=0)pests.splice(ix,1);
+ if(!unlockedPests.includes(p.type))unlockedPests.push(p.type);
+ layout();score+=25;
+ floaties.push({x:p.x,y:p.y-24,txt:'+25',c:'#9dff70',t:1,s:15});
+ floaties.push({x:p.x,y:p.y-42,txt:'Simón trae: '+INGN[p.type],c:'#ffe060',t:1.4,s:13});
+ if(!cat.on){cat.on=true;cat.st='flee';cat.x=p.x;cat.y=p.y;cat.has=true;cat.stole=p.type;cat.victim=null;cat.t=0;}
+}
 
 // ================= UPDATE =================
 function update(dt){
@@ -205,8 +230,8 @@ function update(dt){
     if(s.t>=9.5)burnt=true;}
   }
  }
- if(pot.items.length>0){cooking=true;pot.t+=dt;if(pot.t>=5){const key=pot.items.slice().sort().join(',');pot.out=POTR[key]||'raro';pot.items=[];}}
- if(oven.items.length>0){cooking=true;oven.t+=dt;if(oven.t>=4){const key=oven.items.slice().sort().join(',');oven.out=OVENR[key]||'raro';oven.items=[];}}
+ if(pot.items.length>0){cooking=true;pot.t+=dt;if(pot.t>=5){const r=cookResult(pot.items,POTR);pot.out=r.k;pot.plaga=r.plaga;pot.items=[];}}
+ if(oven.items.length>0){cooking=true;oven.t+=dt;if(oven.t>=4){const r=cookResult(oven.items,OVENR);oven.out=r.k;oven.plaga=r.plaga;oven.items=[];}}
  smoke+=(cooking?1.0:0)*dt+(burnt?2.5:0)*dt+(fire>90?0.8:0)*dt-0.55*dt;
  smoke=Math.max(0,Math.min(100,smoke));
  if(smoke>30&&Math.random()<dt*(smoke/14)){
@@ -216,6 +241,7 @@ function update(dt){
  updCustomers(dt);
  updWaiter(dt);
  updCat(dt);
+ updPests(dt);
  for(let i=floaties.length-1;i>=0;i--){const f=floaties[i];if(f.vy===undefined)f.vy=-26;f.y+=f.vy*dt;f.vy+=26*dt;f.t-=dt;if(f.t<=0)floaties.splice(i,1);}
  for(let i=confetti.length-1;i>=0;i--){const p=confetti[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=90*dt;p.rot+=p.vr*dt;p.t-=dt;if(p.t<=0)confetti.splice(i,1);}
 }
@@ -247,8 +273,15 @@ function updCustomers(dt){
     floaties.push({x:sp[0],y:sp[1]-30,txt:'\u2620',c:'#ff6050',t:1.2,s:18});}
   }else if(c.st==='eat'){
    c.eatT-=dt;
-   if(c.eatT<=0){c.mood='happy';c.st='leave';removeCust(c);
-    floaties.push({x:c.x,y:c.y-38,txt:'\ud83d\udca4',c:'#bfe0ff',t:1.3,s:14});}
+   if(c.eatT<=0){
+    if(c.willVomit){c.st='vomit';c.vomitT=2.2;c.willVomit=false;}
+    else{c.mood='happy';c.st='leave';removeCust(c);
+     floaties.push({x:c.x,y:c.y-38,txt:'\ud83d\udca4',c:'#bfe0ff',t:1.3,s:14});}
+   }
+  }else if(c.st==='vomit'){
+   c.vomitT-=dt;
+   if(c.vomitT<=0){c.st='leave';removeCust(c);
+    floaties.push({x:c.x,y:c.y-38,txt:'🤢',c:'#9acd32',t:1.3,s:16});}
   }else if(c.st==='leave'){
    c.x+=(L.door.x-c.x)*dt*2;c.y+=(L.door.y-c.y)*dt*2;
    if(c.y>H+20||Math.hypot(L.door.x-c.x,L.door.y-c.y)<6)customers.splice(i,1);
@@ -261,6 +294,15 @@ function serveAt(ti,dish){
  const tp=L.tpos[ti];
  const waiting=tables[ti].custs.filter(c=>c.st==='wait');
  if(waiting.length>0){
+  const plaga=dish.plaga||(PESTS.includes(dish.k)?dish.k:null);
+  if(plaga){
+   const w=waiting[0],loved=Math.random()<0.5;
+   const pts=loved?150+Math.floor(Math.random()*101):-(100+Math.floor(Math.random()*101));
+   score+=pts;w.ord=dish.k;w.plaga=plaga;w.mood=loved?'happy':'angry';w.st='eat';w.eatT=1.4;w.willVomit=true;
+   floaties.push({x:tp[0],y:tp[1]-34,txt:(pts>=0?'+':'')+pts,c:pts>=0?'#ffe060':'#ff6050',t:1.2,s:17});
+   floaties.push({x:tp[0],y:tp[1]-52,txt:loved?'¡QUÉ RICO!':'¡ASQUEROSO!',c:loved?'#9dff70':'#ff6050',t:1.4,s:14});
+   return;
+  }
   if(dish.k==='caca'){
    let w=waiting[0];for(const c of waiting)if(c.pat<w.pat)w=c;
    if(w.tipo==='perro'){
@@ -375,12 +417,36 @@ function updCat(dt){
   if(cat.x<KX+8){cat.on=false;cat.has=false;cat.timer=18+Math.random()*18;}
  }
 }
-function gameOverCheck(){
- if(rep<=0&&state==='play'){
-  state='over';
-  if(score>record){record=score;try{localStorage.setItem('barbacoa_record',''+record);}catch(e){}}
+function updPests(dt){
+ if(!inspector){
+  pestT-=dt;
+  if(pestT<=0&&pests.length<PEST_LIMIT){
+   const type=Math.random()<0.5?'cucaracha':'rata';
+   pests.push({type,x:L.door.x,y:H-54,tx:L.rest.x+30+Math.random()*Math.max(20,L.rest.w-60),ty:100+Math.random()*Math.max(40,H-180),t:2+Math.random()*3,anim:Math.random()*10});
+   pestT=9+Math.random()*9;
+   floaties.push({x:L.door.x,y:H-70,txt:type==='rata'?'🐀':'🐜',c:'#ffd060',t:1.3,s:20});
+  }
+  if(pests.length>=PEST_LIMIT)inspector={x:L.door.x,y:H-50,t:0};
+ }
+ for(const p of pests){
+  p.anim+=dt;p.t-=dt;
+  if(p.t<=0){p.tx=L.rest.x+24+Math.random()*Math.max(20,L.rest.w-48);p.ty=90+Math.random()*Math.max(40,H-170);p.t=2+Math.random()*3;}
+  const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy)||1,sp=p.type==='rata'?42:28;
+  p.x+=dx/d*sp*dt;p.y+=dy/d*sp*dt;
+ }
+ if(inspector){
+  inspector.t+=dt;
+  const tx=L.rest.x+L.rest.w/2,ty=H*0.42;
+  inspector.x+=(tx-inspector.x)*dt*2;inspector.y+=(ty-inspector.y)*dt*2;
+  if(inspector.t>3.4)endGame('sanidad');
  }
 }
+function endGame(reason){
+ if(state!=='play')return;
+ state='over';overReason=reason;
+ if(score>record){record=score;try{localStorage.setItem('barbacoa_record',''+record);}catch(e){}}
+}
+function gameOverCheck(){if(rep<=0)endGame('rep');}
 
 // ================= DIBUJOS =================
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -440,11 +506,13 @@ function drawIng(k,x,y,s){
   ctx.strokeStyle='#333';ctx.lineWidth=1;
   ctx.beginPath();ctx.arc(6,-7,2,0,7);ctx.stroke();
   ctx.beginPath();ctx.moveTo(6,-7);ctx.lineTo(8,-9);ctx.stroke();
+ }else if(k==='cucaracha'||k==='rata'){
+  ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(k==='rata'?'🐀':'🐜',0,7);
  }
  ctx.restore();
 }
 const DISH_ING={pollo:['pollo'],ternera:['carne'],ramen:['fideos','huevo','alga'],sopa:['agua','alga'],tarta:['harina','fresa'],salchichas:['salchicha'],frutas:['fruta','fruta']};
-function drawDish(k,x,y,s,st){
+function drawDish(k,x,y,s,st,plaga){
  ctx.save();ctx.translate(x,y);const u=s/20;ctx.scale(u,u);
  const raw=st==='raw',burnt=st==='burnt';
  if(k==='pollo'||k==='ternera'){
@@ -495,11 +563,15 @@ function drawDish(k,x,y,s,st){
   ctx.strokeStyle='#5c9c48';ctx.lineWidth=1.2;
   ctx.beginPath();ctx.moveTo(4,-8);ctx.quadraticCurveTo(6,-10,4,-12);ctx.stroke();
   ctx.beginPath();ctx.moveTo(7,-7);ctx.quadraticCurveTo(9,-9,7,-11);ctx.stroke();
+ }else if(k==='cucaracha'||k==='rata'){
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,3,10,4,0,0,7);ctx.fill();
+  ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(k==='rata'?'🐀':'🐜',0,2);
  }else{
   ctx.fillStyle='#8a8078';ctx.beginPath();ctx.ellipse(0,1,9,5.5,0,0,7);ctx.fill();
   ctx.fillStyle='#666';ctx.beginPath();ctx.ellipse(-3,-1,2.5,1.6,0,0,7);ctx.fill();
   ctx.fillStyle='#555';ctx.beginPath();ctx.ellipse(4,1,2,1.4,0,0,7);ctx.fill();
  }
+ if(plaga&&plaga!==k){ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText(plaga==='rata'?'🐀':'🐜',7,-7);}
  ctx.restore();
 }
 
@@ -576,7 +648,7 @@ function drawKitchen(){
   ctx.strokeStyle='#555';ctx.lineWidth=2;ctx.stroke();
   if(gs.k){
    const stg=gs.t<6?'raw':gs.t<9.5?'ready':'burnt';
-   drawDish(GRILLD[gs.k]||gs.k,s.x,s.y-2,s.r*1.4,stg);
+   drawDish(GRILLD[gs.k]||gs.k,s.x,s.y-2,s.r*1.4,stg,gs.plaga||null);
    const p=Math.min(1,gs.t/9.5);
    ctx.strokeStyle=stg==='burnt'?'#e04040':stg==='ready'?'#5cd84a':'#f0c060';
    ctx.lineWidth=3;ctx.beginPath();ctx.arc(s.x,s.y,s.r+4,-1.57,-1.57+p*6.28);ctx.stroke();
@@ -602,7 +674,7 @@ function drawKitchen(){
  // DESPENSA
  ctx.fillStyle='#4a3524';rr(L.pantry.x,L.pantry.y,L.pantry.w,L.pantry.h,10);ctx.fill();
  ctx.fillStyle='#c8a060';ctx.font='bold 11px sans-serif';ctx.textAlign='left';
- for(let r=0;r<4;r++)ctx.fillRect(L.pantry.x+8,L.pantry.y+16+r*(L.pantry.h-20)/4,L.pantry.w-16,4);
+ for(let r=0;r<L.pantryRows;r++)ctx.fillRect(L.pantry.x+8,L.pantry.y+16+r*(L.pantry.h-20)/L.pantryRows,L.pantry.w-16,4);
  for(const c of L.pcells){
   ctx.fillStyle='#8a6a3c';ctx.beginPath();ctx.ellipse(c.cx,c.cy+5,c.r*0.88,c.r*0.62,0,0,7);ctx.fill();
   ctx.fillStyle='#a07c48';ctx.beginPath();ctx.ellipse(c.cx,c.cy+2,c.r*0.88,c.r*0.56,0,0,7);ctx.fill();
@@ -622,7 +694,7 @@ function drawKitchen(){
  if(pot.t>0&&pot.items.length){ctx.strokeStyle='#ffe060';ctx.lineWidth=3;ctx.beginPath();ctx.arc(L.pot.x,L.pot.y,L.pot.r+4,-1.57,-1.57+Math.min(1,pot.t/5)*6.28);ctx.stroke();
   if(Math.random()<0.18)puffs.push({x:L.pot.x+(Math.random()*14-7),y:L.pot.y-14,r:2.5,vy:-20,t:0.8});}
  ctx.fillStyle='#707888';ctx.beginPath();ctx.ellipse(L.pot.x,L.pot.y-2,L.pot.r*0.28,L.pot.r*0.1,0,0,7);ctx.fill();
- if(pot.out){drawDish(pot.out,L.pot.x,L.pot.y-26,18);glow(L.pot.x,L.pot.y-26,15,'#5cd84a');}
+ if(pot.out){drawDish(pot.out,L.pot.x,L.pot.y-26,18,null,pot.plaga||null);glow(L.pot.x,L.pot.y-26,15,'#5cd84a');}
  // horno
  ctx.fillStyle='#705038';rr(L.ovenS.x-L.ovenS.r-6,L.ovenS.y-L.ovenS.r*0.9-4,L.ovenS.r*2+12,L.ovenS.r*1.8+8,6);ctx.fill();
  ctx.fillStyle='#1e1a16';rr(L.ovenS.x-L.ovenS.r,L.ovenS.y-L.ovenS.r*0.7,L.ovenS.r*2,L.ovenS.r*1.4,4);ctx.fill();
@@ -631,7 +703,7 @@ function drawKitchen(){
  ctx.fillStyle='#503828';ctx.fillRect(L.ovenS.x-L.ovenS.r*0.5,L.ovenS.y-L.ovenS.r*0.7-3,L.ovenS.r,4);
  if(oven.items.length){for(let i=0;i<oven.items.length;i++)drawIng(oven.items[i],L.ovenS.x+(i?8:-8),L.ovenS.y,14);}
  if(oven.t>0&&oven.items.length){ctx.strokeStyle='#ffe060';ctx.lineWidth=3;ctx.beginPath();ctx.arc(L.ovenS.x,L.ovenS.y-L.ovenS.r*0.7-8,10,-1.57,-1.57+Math.min(1,oven.t/4)*6.28);ctx.stroke();}
- if(oven.out){drawDish(oven.out,L.ovenS.x,L.ovenS.y-30,18);glow(L.ovenS.x,L.ovenS.y-30,15,'#5cd84a');}
+ if(oven.out){drawDish(oven.out,L.ovenS.x,L.ovenS.y-30,18,null,oven.plaga||null);glow(L.ovenS.x,L.ovenS.y-30,15,'#5cd84a');}
  // recetas mini (dibujos, sin letras)
  drawIng('fideos',L.pot.x-12,L.pot.y-L.pot.r-11,10);drawIng('huevo',L.pot.x+1,L.pot.y-L.pot.r-11,10);
  drawIng('harina',L.ovenS.x-13,L.ovenS.y-L.ovenS.r-13,10);drawIng('fresa',L.ovenS.x,L.ovenS.y-L.ovenS.r-13,10);
@@ -643,7 +715,7 @@ function drawKitchen(){
   ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(v.x,v.y,v.r+4,0,7);ctx.stroke();}
  // mostrador / plato
  ctx.fillStyle='#5a4028';rr(L.pass.x-34,L.pass.y-8,68,18,5);ctx.fill();
- if(pass.dish){drawDish(pass.dish.k,L.pass.x,L.pass.y-16,26,pass.dish.st);
+ if(pass.dish){drawDish(pass.dish.k,L.pass.x,L.pass.y-16,26,pass.dish.st,pass.dish.plaga||null);
   ctx.strokeStyle='#ffe060';ctx.lineWidth=2;ctx.beginPath();ctx.arc(L.pass.x,L.pass.y-16,20,0,7);ctx.stroke();}
  ctx.fillStyle='#a08870';ctx.font='9px sans-serif';ctx.textAlign='center';ctx.fillText('aparcamiento',L.pass.x,L.pass.y+22);
  // basura
@@ -654,11 +726,16 @@ function drawKitchen(){
   const hx=L.handBar.x+L.handBar.w/2,hy=H-16;
   ctx.fillStyle='rgba(0,0,0,0.5)';rr(hx-30,hy-16,60,26,8);ctx.fill();
   if(hand.t==='ing')drawIng(hand.k,hx,hy-3,26);
-  else drawDish(hand.k,hx,hy-3,26,hand.st);
+  else drawDish(hand.k,hx,hy-3,26,hand.st,hand.plaga||null);
  }
  // brillos: donde se puede tocar lo que llevas
  if(hand&&hand.t==='ing'){
-  if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca'){
+  if(PESTS.includes(hand.k)){
+   for(let i=0;i<2;i++)if(!grill[i].k)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ffe060');
+   if(pot.items.length<3)glow(L.pot.x,L.pot.y,L.pot.r,'#ffe060');
+   if(oven.items.length<2)glow(L.ovenS.x,L.ovenS.y,L.ovenS.r,'#ffe060');
+  }
+  else if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca'){
    if(!grill[0].k||!grill[1].k){for(let i=0;i<2;i++)if(!grill[i].k)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ffe060');}
    else{for(let i=0;i<2;i++)glow(L.slots[i].x,L.slots[i].y,L.slots[i].r,'#ff6050');}
   }
@@ -669,7 +746,8 @@ function drawKitchen(){
  // pista paso a paso
  let hint='';
  if(hand&&hand.t==='ing'){
-  if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca')hint=(grill[0].k&&grill[1].k)?'Brasa llena! Toca la comida y saca algo':'Toca un hueco libre de la brasa';
+  if(PESTS.includes(hand.k))hint='Brasa, olla u horno; o toca al cliente';
+  else if(hand.k==='pollo'||hand.k==='carne'||hand.k==='salchicha'||hand.k==='caca')hint=(grill[0].k&&grill[1].k)?'Brasa llena! Toca la comida y saca algo':'Toca un hueco libre de la brasa';
   else if(hand.k==='harina'||hand.k==='fresa')hint='Toca el horno para echarlo';
   else hint='Toca la olla para echarlo';
  }
@@ -679,6 +757,7 @@ function drawKitchen(){
  else if(grill[0].k||grill[1].k)hint='Toca la comida cuando el anillo sea verde';
  else if(pot.out)hint='Toca la olla para coger el plato';
  else if(oven.out)hint='Toca el horno para coger el plato';
+ else if(pests.length)hint='Toca las plagas para que Simón las cace';
  else hint='Toca un ingrediente de la despensa';
  ctx.fillStyle='rgba(0,0,0,0.55)';rr(6,H-80,KX-12,22,8);ctx.fill();
  ctx.fillStyle='#ffe9b0';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(hint,KX/2,H-65);ctx.textAlign='left';
@@ -763,9 +842,11 @@ function drawRestaurant(){
   for(const c of tables[i].custs)drawCust(c,tp);
   if(tables[i].custs.length===0){ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('+',tp[0],tp[1]+6);}
  }
+ drawPests();
+ if(inspector)drawInspector();
  drawWaiter();
  if(cat.on)drawCat();
- if(cat.on&&cat.has)drawDish(cat.stole||'pollo',cat.x+12,cat.y-8,15);
+ if(cat.on&&cat.has){if(PESTS.includes(cat.stole))drawIng(cat.stole,cat.x+12,cat.y-8,18);else drawDish(cat.stole||'pollo',cat.x+12,cat.y-8,15);}
  if(smoke>75){
   ctx.fillStyle='rgba(200,200,200,0.25)';ctx.fillRect(r.x,0,r.w,H);
   ctx.fillStyle='#ff6050';ctx.font='bold 15px sans-serif';ctx.textAlign='center';
@@ -953,9 +1034,13 @@ function drawCust(c,tp){
   }
  }
  ctx.restore();
+ if(c.st==='vomit'){
+  ctx.fillStyle='#9acd32';ctx.beginPath();ctx.ellipse(px+12,py+2+Math.sin(gameT*18)*2,4,8,0.5,0,7);ctx.fill();
+  ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('🤢',px,py-30);ctx.textAlign='left';
+ }
  if(c.st==='eat'){
   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(px+16,py+12,7,3.5,0,0,7);ctx.fill();
-  drawDish(c.ord,px+16,py+9,13);
+  drawDish(c.ord,px+16,py+9,13,null,c.plaga||null);
  }
  if(c.st==='wait'){
   const bx=px,by=py-46-(c.seat===1?34:0)-(sz>1.1?8:0);
@@ -982,6 +1067,22 @@ function heart(x,y,s){
  ctx.bezierCurveTo(s*0.7,-s*0.9,s*1.2,s*0.1,0,s*0.9);
  ctx.fill();ctx.restore();
 }
+function drawPests(){
+ for(const p of pests){
+  const bob=Math.sin(gameT*8+p.anim)*2;
+  ctx.fillStyle='rgba(0,0,0,0.25)';ctx.beginPath();ctx.ellipse(p.x,p.y+8,10,3,0,0,7);ctx.fill();
+  ctx.font='24px sans-serif';ctx.textAlign='center';ctx.fillText(p.type==='rata'?'🐀':'🐜',p.x,p.y+bob);
+ }
+ ctx.textAlign='left';
+}
+function drawInspector(){
+ const i=inspector,flash=Math.sin(gameT*18)>0;
+ ctx.fillStyle=flash?'#ff4040':'#4040ff';ctx.beginPath();ctx.arc(i.x,i.y-34,11,0,7);ctx.fill();
+ ctx.font='34px sans-serif';ctx.textAlign='center';ctx.fillText('👮',i.x,i.y);
+ ctx.font='bold 12px sans-serif';ctx.fillStyle='#fff';ctx.fillText('SANIDAD',i.x,i.y+18);
+ ctx.font='20px sans-serif';ctx.fillText('🚨',i.x,i.y-30);
+ ctx.textAlign='left';
+}
 function drawWaiter(){
  const w=waiter;
  const walking=w.st==='walk'||w.st==='chase';
@@ -1005,7 +1106,7 @@ function drawWaiter(){
  // bandeja con plato
  if(w.dish){ctx.strokeStyle='#888';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(10,-4);ctx.lineTo(14,-14);ctx.stroke();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(15,-16,9,3.5,0,0,7);ctx.fill();
-  drawDish(w.dish.k,15,-19,16,w.dish.st);}
+  drawDish(w.dish.k,15,-19,16,w.dish.st,w.dish.plaga||null);}
  ctx.restore();
  if(w.st==='trip'){ctx.fillStyle='#ffd040';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('\u2726',w.x-10,w.y-18);ctx.fillText('\u2726',w.x+12,w.y-24);ctx.textAlign='left';}
 }
@@ -1049,20 +1150,29 @@ function drawHUD(){
  ctx.fillStyle='#bbb';ctx.font='11px sans-serif';
  ctx.fillText('R\u00C9CORD '+record,W-12,13);
  ctx.textAlign='left';
+ ctx.fillStyle=pests.length>=3?'#ff6050':'#ffe060';ctx.font='bold 12px sans-serif';
+ ctx.fillText('PLAGAS '+pests.length+'/'+PEST_LIMIT,KX+12,25);
  // separador cocina/restaurante
  ctx.fillStyle='rgba(255,220,150,0.5)';ctx.fillRect(KX-2,0,3,H);
 }
 function drawOver(){
  ctx.fillStyle='rgba(0,0,0,0.75)';ctx.fillRect(0,0,W,H);
  ctx.textAlign='center';
- ctx.fillStyle='#ff6050';ctx.font='bold 34px sans-serif';
- ctx.fillText('CIERRE!',W/2,H*0.32);
+ const sanidad=overReason==='sanidad';
+ if(sanidad){
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(W/2,H*0.20,58,0,7);ctx.fill();
+  ctx.strokeStyle='#e03030';ctx.lineWidth=10;ctx.beginPath();ctx.arc(W/2,H*0.20,58,0,7);ctx.stroke();
+  ctx.fillStyle='#e03030';ctx.font='bold 46px sans-serif';ctx.fillText('🐜',W/2,H*0.22);
+  ctx.font='bold 30px sans-serif';ctx.fillText('PROHIBIDO',W/2,H*0.34);ctx.fillText('CUCARACHAS',W/2,H*0.40);
+ }else{
+  ctx.fillStyle='#ff6050';ctx.font='bold 34px sans-serif';ctx.fillText('CIERRE!',W/2,H*0.32);
+ }
  ctx.fillStyle='#ffe060';ctx.font='bold 26px sans-serif';
- ctx.fillText(''+score+' puntos',W/2,H*0.44);
+ ctx.fillText(''+score+' puntos',W/2,H*(sanidad?0.50:0.44));
  ctx.fillStyle='#fff';ctx.font='16px sans-serif';
- ctx.fillText('r\u00E9cord: '+record,W/2,H*0.52);
- if(score>=record&&score>0){ctx.fillStyle='#5cd84a';ctx.fillText('\u00A1NUEVO R\u00C9CORD!',W/2,H*0.58);}
- if(gameT%1<0.6){ctx.fillStyle='#ffe9b0';ctx.font='bold 19px sans-serif';ctx.fillText('toca para volver a jugar',W/2,H*0.7);}
+ ctx.fillText('r\u00E9cord: '+record,W/2,H*(sanidad?0.58:0.52));
+ if(score>=record&&score>0){ctx.fillStyle='#5cd84a';ctx.fillText('\u00A1NUEVO R\u00C9CORD!',W/2,H*(sanidad?0.64:0.58));}
+ if(gameT%1<0.6){ctx.fillStyle='#ffe9b0';ctx.font='bold 19px sans-serif';ctx.fillText('toca para volver a jugar',W/2,H*0.74);}
  ctx.textAlign='left';
 }
 cv.addEventListener('pointerdown',e=>{
