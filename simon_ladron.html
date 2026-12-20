@@ -865,6 +865,29 @@ class Casa extends Phaser.Scene{
       this.simonSpr=this.add.image(this.simon.x,this.simon.y,'simonIdle').setOrigin(0.5,1).setDepth(6);
       this.simonPrevX=this.simon.x;
       this.simonDir=1;
+      this.simonFrameH={};
+      for(const k of ['simonIdle','simonSit','simonRun1','simonRun2','simonRun3','simonRun4','simonRun5','simonRun6','simonRun7','simonRun8']){
+        if(!this.textures.exists(k))continue;
+        const src=this.textures.get(k).getSourceImage();
+        const w=src.width,hh=src.height;
+        if(!w||!hh)continue;
+        let data=null;
+        if(src.getContext){const c2=src.getContext('2d');if(c2){try{data=c2.getImageData(0,0,w,hh).data;}catch(e){}}}
+        if(!data&&typeof document!=='undefined'){
+          const cv=document.createElement('canvas');cv.width=w;cv.height=hh;
+          const c2=cv.getContext?cv.getContext('2d'):null;
+          if(c2){try{c2.drawImage(src,0,0);data=c2.getImageData(0,0,w,hh).data;}catch(e){}}
+        }
+        if(!data)continue;
+        let y0=-1,y1=-1;
+        for(let y=0;y<hh;y++){
+          let any=false;
+          for(let x=0;x<w;x++){if(data[(y*w+x)*4+3]>40){any=true;break;}}
+          if(any){if(y0<0)y0=y;y1=y;}
+        }
+        if(y0<0||y1<y0)continue;
+        this.simonFrameH[k]={h:y1-y0+1,pad:hh-1-y1};
+      }
     }
 
     // --- Grinch con sprite animado ---
@@ -1920,15 +1943,16 @@ class Casa extends Phaser.Scene{
         this.simonFade=0;
       }
       this.simonFade=Math.min(1,(this.simonFade||1)+this.game.loop.delta/1000*12);
-      const h=key==='simonSit'?24:(run?23:26);
-      const sb=h/(this.simonSpr.height||h);
+      const h=key==='simonSit'?24:26;
       const hop=this.simonHop?Math.abs(Math.sin(this.simonPh*2)):0;
       const br=1+(this.simonHop?0.12*hop:0.035*Math.sin(this.time.now/300));
       const wob=this.simonHop?Math.sin(this.simonPh*2+0.8)*8:(this.misching>0?Math.sin(this.time.now/26)*6:Math.sin(this.time.now/520)*1.6);
       for(const sp of [this.simonSpr,this.simonSprB]){
         if(!sp)continue;
-        sp.setScale(sb/br,sb*br);
-        sp.setPosition(cx,cy+2-hop*3);
+        const f2=this.simonFrameH&&this.simonFrameH[sp.texture.key];
+        const s2=f2?h/f2.h:h/(sp.height||h);
+        sp.setScale(s2/br,s2*br);
+        sp.setPosition(cx,cy+2+(f2?f2.pad*s2:0)-hop*3);
         sp.setFlipX(this.simonDir<0);
         sp.setAngle(wob);
       }
