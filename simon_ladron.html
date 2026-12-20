@@ -166,6 +166,9 @@ class Portada extends Phaser.Scene{
     this.load.image('grinchIdle','grinch_idle.png');
     this.load.image('grinchTip','grinch_tip.png');
     for(let i=1;i<=6;i++)this.load.image('grinchRun'+i,'grinch_run'+i+'.png');
+    for(let i=1;i<=2;i++)this.load.image('grinchRoba'+i,'grinch_roba'+i+'.png');
+    this.load.image('grinchVaya','grinch_vaya1.png');
+    for(let i=1;i<=3;i++)this.load.image('grinchTip'+i,'grinch_tip'+i+'.png');
     this.load.on('loaderror',()=>{});
   }
   create(){
@@ -1819,31 +1822,41 @@ class Casa extends Phaser.Scene{
     g.fillStyle(0x000000,0.25*Math.max(0.2,1-z/50));
     g.fillEllipse(cx,cy+3,26+land*1.6,8);
     // Saco a la espalda (crece con los regalos y rebota al andar)
+    const tieneRoba=this.textures.exists('grinchRoba1')&&this.textures.exists('grinchRoba2');
+    const tieneVaya=this.textures.exists('grinchVaya');
+    const sprActivo=this.grinchSpr&&this.state==='jugar'&&!this.hiding&&(this.robbing<=0||tieneRoba)&&(!this.busted||tieneVaya);
+    let spriteKey=null;
+    if(sprActivo){
+      const spr=this.grinchSpr;
+      spr.setVisible(true).setPosition(cx,cy+4-z).setScale(this.grinchScale);
+      spr.setFlipX(this.fdir<0);
+      if(this.robbing>0&&tieneRoba){
+        const rb=['grinchRoba1','grinchRoba2'].filter(k=>this.textures.exists(k));
+        spriteKey=rb[Math.floor((0.7-Math.min(this.robbing,0.7))/0.35)%rb.length];
+      }else if(this.busted&&tieneVaya){
+        spriteKey='grinchVaya';
+      }else if(!this.lastMoving)spriteKey=this.textures.exists('grinchIdle')?'grinchIdle':'grinchRun1';
+      else if(this.lastMode==='tip'){
+        const tt=['grinchTip1','grinchTip2','grinchTip3'].filter(k=>this.textures.exists(k));
+        spriteKey=tt.length?tt[Math.floor(this.walkPh/2)%tt.length]:(this.textures.exists('grinchTip')?'grinchTip':'grinchRun1');
+      }else{
+        const rt=['grinchRun1','grinchRun2','grinchRun3','grinchRun4','grinchRun5','grinchRun6'].filter(k=>this.textures.exists(k));
+        spriteKey=rt.length?rt[Math.floor(this.walkPh/2)%rt.length]:'grinchRun1';
+      }
+      spr.setTexture(spriteKey);
+    }else if(this.grinchSpr)this.grinchSpr.setVisible(false);
     const taken=this.taken;
+    const sacoPintado=spriteKey==='grinchRoba2';
     const jig=1+0.06*Math.sin(ph*2)*mo;
     const sw=(14+taken*6)*jig,sh=(16+taken*8)*jig;
     const sx=cx-this.fdir*(14+taken*3),sy=cy-26-z;
-    g.fillStyle(0x9a7b4f,1);
-    g.fillEllipse(sx,sy,sw,sh);
-    g.fillStyle(0x6b4a2e,1);
-    g.fillEllipse(sx,sy-sh/2+2,8,5);
-    g.lineStyle(1.5,0x7a5f3a,1);
-    g.beginPath();g.arc(sx,sy+2,sw*0.28,0.5,2.4);g.strokePath();
-    const sprActivo=this.grinchSpr&&this.state==='jugar'&&!this.busted&&this.robbing<=0&&!this.hiding;
-    if(this.grinchSpr){
-      if(sprActivo){
-        const spr=this.grinchSpr;
-        spr.setVisible(true).setPosition(cx,cy+4-z).setScale(this.grinchScale);
-        spr.setFlipX(this.fdir<0);
-        let key;
-        if(!this.lastMoving)key=this.textures.exists('grinchIdle')?'grinchIdle':'grinchRun1';
-        else if(this.lastMode==='tip'&&this.textures.exists('grinchTip'))key='grinchTip';
-        else{
-          const rt=['grinchRun1','grinchRun2','grinchRun3','grinchRun4','grinchRun5','grinchRun6'].filter(k=>this.textures.exists(k));
-          key=rt.length?rt[Math.floor(this.walkPh/2)%rt.length]:'grinchRun1';
-        }
-        spr.setTexture(key);
-      }else this.grinchSpr.setVisible(false);
+    if(!sacoPintado){
+      g.fillStyle(0x9a7b4f,1);
+      g.fillEllipse(sx,sy,sw,sh);
+      g.fillStyle(0x6b4a2e,1);
+      g.fillEllipse(sx,sy-sh/2+2,8,5);
+      g.lineStyle(1.5,0x7a5f3a,1);
+      g.beginPath();g.arc(sx,sy+2,sw*0.28,0.5,2.4);g.strokePath();
     }
     const bob=Math.abs(st)*2*mo;
     const bend=this.robbing>0?Math.sin((0.7-Math.min(this.robbing,0.7))/0.7*Math.PI):0;
