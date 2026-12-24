@@ -34,6 +34,9 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #feedback.show{animation:feedback-pop .8s ease-out}
 @keyframes feedback-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}75%{opacity:1;transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(.9)}}
 #over-emoji{font-size:64px}
+#combo{position:fixed;left:0;right:0;top:74px;z-index:4;text-align:center;pointer-events:none;color:#ffd60a;font-size:26px;font-weight:900;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.5)}
+#menu-record,#over-record{color:#ffd060;font-weight:800}
+#over-record{margin-top:8px}
 #fs-button{position:fixed;right:12px;top:72px;z-index:7;width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.65);background:rgba(0,0,0,.5);color:#fff;font-size:24px;line-height:1}
 .overlay{overflow-y:auto}.overlay .card{margin:auto}
 @media(max-height:500px){.overlay{padding:8px}.card{padding:10px 16px}.logo{font-size:28px}.card h1{font-size:18px;margin:4px 0}.card p{font-size:14px;margin:4px 0;line-height:1.3}.primary{margin-top:8px;padding:8px 28px;font-size:18px}#over-emoji{font-size:32px}#over-title{font-size:20px;margin:2px 0 6px}#over-detail{margin-top:6px;min-height:0}}
@@ -63,6 +66,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 </div>
 <button id="fs-button" type="button" aria-label="Pantalla completa">⛶</button>
 <div id="feedback"></div>
+<div id="combo"></div>
 <div id="confetti"></div>
 <div id="menu" class="overlay">
  <div class="card">
@@ -70,6 +74,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
   <h1>🏪 Nivel 1: Supermercado 3D</h1>
   <p>Recoge <b>🍏</b> para acelerar y evita <b>🍰 🍬 🍫</b><br>El <b>🪥</b> te da un <b>🦷</b> extra</p>
   <p>Desliza para moverte<br>Toca para saltar</p>
+  <p id="menu-record"></p>
   <button class="primary" id="play-button" type="button">JUGAR</button>
  </div>
 </div>
@@ -79,6 +84,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
   <div id="over-title">¡NIVEL COMPLETO!</div>
   <div id="over-score"></div>
   <div id="over-detail"></div>
+  <div id="over-record"></div>
   <button class="primary" id="replay-button" type="button">OTRA VEZ</button>
  </div>
 </div>
@@ -94,6 +100,9 @@ const scoreEl=document.getElementById('score');
 const timerFill=document.getElementById('timer-fill');
 const progressFill=document.getElementById('level-progress-fill');
 const feedbackEl=document.getElementById('feedback');
+const comboEl=document.getElementById('combo');
+const menuRecordEl=document.getElementById('menu-record');
+const overRecordEl=document.getElementById('over-record');
 const confettiEl=document.getElementById('confetti');
 const overEmoji=document.getElementById('over-emoji');
 const overTitle=document.getElementById('over-title');
@@ -263,7 +272,50 @@ const MAX_LIVES=5;
 const LEVEL_DISTANCE=440,BASE_SPEED=10,LEVEL_TIME=70,ITEM_SPACING=14,OBSTACLE_SPACING=22;
 const floorSegments=[],shelfSegments=[],lightSegments=[];
 const FLOOR_COUNT=16,FLOOR_LENGTH=6,SHELF_COUNT=12,SHELF_LENGTH=8,LIGHT_COUNT=10,LIGHT_LENGTH=10;
+// un molde por producto y muchas copias (instancias), para que vaya fluido
+const stock={};
+const glass=unlitMat('glass','#bfe9ff',.16);
+function labelMat(name,base,band,text){
+ const t=new BABYLON.DynamicTexture(name,{width:128,height:128},scene,true);
+ const c=t.getContext();
+ c.fillStyle=base;c.fillRect(0,0,128,128);
+ c.fillStyle=band;c.fillRect(0,38,128,46);
+ c.fillStyle='#ffffff';c.beginPath();c.arc(64,104,15,0,Math.PI*2);c.fill();
+ c.font='bold 26px Arial';c.textAlign='center';c.fillText(text,64,70);
+ t.update();
+ const m=new BABYLON.StandardMaterial(name,scene);
+ m.diffuseTexture=t;m.emissiveColor=new BABYLON.Color3(.18,.18,.18);m.specularColor=new BABYLON.Color3(.1,.1,.1);
+ return m;
+}
+function mold(mesh,material){
+ mesh.material=material;mesh.isVisible=false;mesh.receiveShadows=true;
+ return mesh;
+}
+function buildStock(){
+ const M=BABYLON.MeshBuilder;
+ stock.box=[['#f4a261','#e63946','CEREAL'],['#ffd60a','#2563a8','GALLETA'],['#8ecae6','#2f8f3a','ARROZ'],['#b388eb','#c8323c','PASTA']]
+  .map((v,i)=>mold(M.CreateBox('box-'+i,{width:.3,height:.5,depth:.42},scene),labelMat('label-box-'+i,...v)));
+ stock.can=[['#d62828','#f7b32b','TOMATE'],['#2a9d8f','#264653','ATÚN'],['#f1f1f1','#3a86ff','LECHE']]
+  .map((v,i)=>mold(M.CreateCylinder('can-'+i,{diameter:.3,height:.34,tessellation:14},scene),labelMat('label-can-'+i,...v)));
+ stock.bottle=['#ff8c42','#43aa38','#4895ef'].map((c,i)=>{
+  const body=M.CreateCylinder('b',{diameter:.24,height:.34,tessellation:12},scene);
+  const neck=M.CreateCylinder('n',{diameterTop:.09,diameterBottom:.24,height:.13,tessellation:12},scene);neck.position.y=.235;
+  const cap=M.CreateCylinder('c',{diameter:.11,height:.06,tessellation:10},scene);cap.position.y=.33;
+  return mold(BABYLON.Mesh.MergeMeshes([body,neck,cap],true),mat('bottle-'+i,c,1,.25));
+ });
+ stock.fruit=[mats.orange,mats.red,mats.yellow,mats.green].map((m,i)=>mold(M.CreateSphere('fruit-'+i,{diameter:.3,segments:10},scene),m));
+}
+function stockShelf(g,side,y,kind,seed){
+ const step=kind==='box'?.52:.38,height={box:.25,can:.17,bottle:.17,fruit:.15}[kind];
+ const molds=stock[kind];
+ for(let z=-3.65,n=0;z<=3.65;z+=step,n++){
+  const source=molds[(seed+Math.floor(n/3))%molds.length];
+  const item=source.createInstance('stock');
+  item.parent=g;item.position.set(-side*.55,y+height,z);
+ }
+}
 function buildEnvironment(){
+ buildStock();
  for(let i=0;i<FLOOR_COUNT;i++){
   const g=group('floor-'+i,null,0,0,9-i*FLOOR_LENGTH);
   g.homeZ=g.position.z;
@@ -276,16 +328,21 @@ function buildEnvironment(){
   for(let i=0;i<SHELF_COUNT;i++){
    const g=group('shelf-'+side+'-'+i,null,side*4.25,0,9-i*SHELF_LENGTH);
    g.homeZ=g.position.z;
-   const cabinet=addBox('cabinet',1.5,2.3,SHELF_LENGTH-.2,0,1.15,0,mats.shelf,g);
+   const fridge=(i+(side===1?2:0))%4===2;
+   const cabinet=addBox('cabinet',.9,2.3,SHELF_LENGTH-.2,side*.3,1.15,0,fridge?mats.white:mats.shelf,g);
    registerShadows(cabinet);
-   for(let s=0;s<3;s++){
-    const y=.55+s*.65;
-    addBox('shelf',1.65,.1,SHELF_LENGTH-.1,0,y,0,mats.shelfDark,g);
-    for(let p=0;p<3;p++){
-     const z=-2.4+p*2.4;
-     const product=addBox('product',.38,.42,.7,side===-1?.72:-.72,y+.28,z,productMats[(i+s+p+(side===1?2:0))%productMats.length],g);
-     product.rotation.y=p%2?.08:-.08;
-    }
+   for(let level=0;level<3;level++){
+    const y=.55+level*.65;
+    addBox('shelf',1.65,.08,SHELF_LENGTH-.1,0,y,0,fridge?mats.metal:mats.shelfDark,g);
+    addBox('price-strip',.03,.09,SHELF_LENGTH-.1,-side*.84,y,0,fridge?mats.blue:mats.yellow,g);
+    stockShelf(g,side,y+.04,fridge?'bottle':['box','can','bottle','fruit'][(i+level+(side===1?1:0))%4],i+level);
+   }
+   if(fridge){
+    addBox('fridge-top',1.75,.4,SHELF_LENGTH-.1,0,2.5,0,mats.blue,g);
+    addBox('fridge-light',.06,.06,SHELF_LENGTH-.3,-side*.85,2.28,0,mats.light,g);
+    addBox('fridge-base',1.75,.45,SHELF_LENGTH-.1,0,.22,0,mats.blue,g);
+    addBox('fridge-glass',.03,1.85,SHELF_LENGTH-.2,-side*.9,1.38,0,glass,g);
+    for(let k=0;k<=4;k++)addBox('door-frame',.08,1.9,.08,-side*.9,1.38,-3.9+k*1.95,mats.metal,g);
    }
    shelfSegments.push(g);
   }
@@ -456,6 +513,8 @@ registerShadows(playerRoot);
 let state='menu',score=0,lives=3,timeLeft=LEVEL_TIME,distance=0,slowT=0,stomachT=0,boostT=0,celebrateT=0;
 let items=[],obstacles=[],particles=[],nextItemAt=ITEM_SPACING,nextObstacleAt=OBSTACLE_SPACING;
 let cameraShake=0;
+let combo=0,apples=0,record=0,newRecord=false;
+try{record=Number(localStorage.getItem('dannygo-record'))||0;}catch(e){}
 let player={lane:1,x:LANES[1],y:0,vy:0,run:0};
 let finished=false,timeBonus=0,finalScore=0,touchStart=null,feedbackTimer=null,audioCtx=null;
 function initAudio(){
@@ -493,7 +552,12 @@ function showFeedback(icon,colour){
 function scoreIcons(value){
  return Array.from({length:10},(_,i)=>'<span class="score-icon '+(i<value?'active':'')+'">🍏</span>').join('');
 }
+function showRecord(){
+ menuRecordEl.textContent=record?'🏆 Récord: '+record+' 🍏':'';
+ overRecordEl.textContent=newRecord?'🏆 ¡NUEVO RÉCORD! '+apples+' 🍏':'Has cogido '+apples+' 🍏 · Récord: '+record;
+}
 function updateHUD(){
+ if(!combo)comboEl.textContent='';
  livesEl.innerHTML='🦷'.repeat(lives)+'<span class="lost">🦷</span>'.repeat(Math.max(0,3-lives));
  scoreEl.innerHTML=scoreIcons(score);
  timerFill.style.width=Math.max(0,timeLeft/LEVEL_TIME*100)+'%';
@@ -537,7 +601,27 @@ function makeItem(type,lane,z,high=false){
   addBox('chocolate',.65,.45,.38,0,.55,0,mats.chocolate,g);
   addBox('chocolate-wrapper',.68,.16,.4,0,.55,0,mats.yellow,g);
  }
+ if(type==='green')addShine(g,high?1.25:.55);
+ else if(type==='brush')addShine(g,.75);
  return{kind:'item',type,lane,z,high,taken:false,group:g};
+}
+let haloMat=null;
+function addShine(g,y){
+ if(!haloMat){
+  const t=new BABYLON.DynamicTexture('halo-texture',{width:128,height:128},scene,true);
+  const c=t.getContext(),r=c.createRadialGradient(64,64,6,64,64,62);
+  r.addColorStop(0,'rgba(255,240,150,.95)');r.addColorStop(.5,'rgba(255,215,60,.45)');r.addColorStop(1,'rgba(255,200,0,0)');
+  c.fillStyle=r;c.fillRect(0,0,128,128);t.hasAlpha=true;t.update();
+  haloMat=new BABYLON.StandardMaterial('halo',scene);
+  haloMat.emissiveTexture=t;haloMat.opacityTexture=t;haloMat.disableLighting=true;haloMat.backFaceCulling=false;
+ }
+ const halo=BABYLON.MeshBuilder.CreatePlane('halo',{size:1.6},scene);
+ halo.parent=g;halo.position.y=y;halo.material=haloMat;halo.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;
+ for(let i=0;i<4;i++){
+  const a=i*Math.PI/2;
+  const star=BABYLON.MeshBuilder.CreatePolyhedron('spark',{type:1,size:.055},scene);
+  star.parent=g;star.position.set(Math.cos(a)*.58,y+(i%2?.3:-.15),Math.sin(a)*.58);star.material=mats.light;
+ }
 }
 function makeObstacle(type,lane,z){
  const g=group('obstacle-'+type,null,LANES[lane],0,z);
@@ -604,6 +688,7 @@ function reset(){
  playerRoot.rotation.y=0;finishLine.setEnabled(false);confettiEl.textContent='';
  nextItemAt=ITEM_SPACING;nextObstacleAt=OBSTACLE_SPACING;
  finished=false;timeBonus=0;finalScore=0;touchStart=null;cameraShake=0;
+ combo=0;apples=0;newRecord=false;
  player={lane:1,x:LANES[1],y:0,vy:0,run:0};
  spawnItem('green',1,-18);
  spawnObstacle('box',0,-32);
@@ -641,11 +726,22 @@ function collectItem(item){
   playApplause();
  }else if(item.type==='green'){
   score=Math.min(10,score+1);
-  boostT=2.5;slowT=0;stomachT=0;
-  showFeedback('🎉','#ffe060');
-  playApplause();
+  slowT=0;stomachT=0;apples++;combo++;
+  if(combo%3===0){
+   boostT=5;
+   showFeedback('🔥','#ffb020');
+   comboEl.textContent='¡COMBO x'+combo+'!';
+   playVictory();
+  }else{
+   boostT=Math.max(boostT,2.5);
+   showFeedback('🎉','#ffe060');
+   comboEl.textContent=combo>1?'Combo '+combo:'';
+   playApplause();
+  }
+  burst(item.group.position.x,1,item.group.position.z,mats.yellow,8);
  }else{
   score=Math.max(0,score-1);
+  combo=0;comboEl.textContent='';
   lives=Math.max(0,lives-1);
   boostT=0;slowT=2;stomachT=2;cameraShake=Math.max(cameraShake,.55);
   showFeedback('💩','#ff8060');
@@ -657,6 +753,7 @@ function hitObstacle(obstacle){
  obstacle.taken=true;
  burst(obstacle.group.position.x,.55,obstacle.group.position.z,mats.orange,10);
  cameraShake=1;
+ combo=0;comboEl.textContent='';
  lives=Math.max(0,lives-1);
  boostT=0;slowT=2;
  showFeedback('💢','#ff6050');
@@ -704,6 +801,10 @@ function finishLevel(completed){
  state='over';finished=completed;
  timeBonus=completed?Math.min(3,Math.ceil(timeLeft)):0;
  finalScore=Math.min(10,score+timeBonus);
+ newRecord=apples>record;
+ if(newRecord){record=apples;try{localStorage.setItem('dannygo-record',record);}catch(e){}}
+ showRecord();
+ comboEl.textContent='';
  overEmoji.textContent=completed?'✌️':'😢';
  overTitle.textContent=completed?'¡NIVEL COMPLETO!':lives<=0?'¡CASI!':'TIEMPO ACABADO';
  overScore.innerHTML=scoreIcons(finalScore);
@@ -739,6 +840,10 @@ function update(dt){
   item.z+=speed*dt;
   item.group.position.z=item.z;
   item.group.rotation.y+=dt*1.5;
+  if(item.type==='green'||item.type==='brush'){
+   item.group.rotation.y+=dt;
+   item.group.position.y=Math.sin(performance.now()/220+item.lane)*.09;
+  }
   const itemY=item.high?1.25:item.type==='brush'?.75:item.type==='candy'?.6:.55;
   const crossingPlayer=previousZ<=1.1&&item.z>=-1.1;
   const verticalOverlap=itemY>player.y-.25&&itemY<player.y+2.25;
@@ -882,6 +987,7 @@ window.addEventListener('resize',()=>engine.resize());
 buildEnvironment();
 buildFinishLine();
 reset();
+showRecord();
 engine.runRenderLoop(()=>{
  const dt=Math.min(.05,Math.max(.001,engine.getDeltaTime()/1000));
  if(state==='play')update(dt);
