@@ -370,28 +370,48 @@ function moveEnvironment(speed,dt){
 }
 const playerRoot=group('danny',null,0,0,0);
 const playerBody=group('body',playerRoot,0,0,0);
-const leftLeg=group('left-leg',playerBody,-.22,.75,0);
-const rightLeg=group('right-leg',playerBody,.22,.75,0);
+function addCapsule(name,radius,height,x,y,z,material,parent){
+ const mesh=BABYLON.MeshBuilder.CreateCapsule(name,{radius,height,tessellation:16,capSubdivisions:6},scene);
+ mesh.parent=parent;mesh.position.set(x,y,z);mesh.material=material;mesh.receiveShadows=true;
+ return mesh;
+}
+const leftLeg=group('left-leg',playerBody,-.19,.82,0);
+const rightLeg=group('right-leg',playerBody,.19,.82,0);
+const knees=[],elbows=[];
 for(const leg of [leftLeg,rightLeg]){
- addBox('shorts',.32,.38,.34,0,-.18,0,mats.shorts,leg);
- addBox('leg',.22,.34,.24,0,-.48,0,mats.skin,leg);
- addBox('shoe',.34,.16,.5,0,-.65,-.08,mats.shoe,leg);
- addBox('sole',.36,.04,.52,0,-.73,-.08,mats.white,leg);
- addBox('heel',.28,.1,.03,0,-.64,.18,mats.white,leg);
- addBox('sock',.25,.14,.27,0,-.55,0,mats.white,leg);
+ addCapsule('shorts',.165,.5,0,-.16,0,mats.shorts,leg);
+ const knee=group('knee',leg,0,-.38,0);knees.push(knee);
+ addSphere('knee-ball',.22,0,0,0,mats.skin,knee,12);
+ addCapsule('shin',.105,.36,0,-.14,0,mats.skin,knee);
+ addCylinder('sock',.23,.15,0,-.24,0,mats.white,knee,16);
+ addSphere('shoe',.34,0,-.34,-.07,mats.shoe,knee,16).scaling.set(.95,.62,1.45);
+ addSphere('toe',.25,0,-.37,-.23,mats.white,knee,12).scaling.set(1,.55,.8);
+ addCylinder('sole',.3,.04,0,-.42,-.07,mats.cardboard,knee,20).scaling.set(.95,1,1.45);
 }
-addBox('shirt',.85,.8,.48,0,1.25,0,mats.shirt,playerBody);
-addBox('shirt-back-yoke',.68,.12,.025,0,1.52,.255,mats.shirtDark,playerBody);
-addBox('collar',.42,.08,.08,0,1.68,.18,mats.shirtDark,playerBody);
-for(let i=0;i<4;i++)addSphere('button',.055,0,1.55-i*.17,-.245,mats.white,playerBody,8);
-for(const x of [-.14,.14])addBox('lapel',.2,.1,.05,x,1.62,-.24,mats.shirtDark,playerBody).rotation.z=x>0?.5:-.5;
-const leftArm=group('left-arm',playerBody,-.52,1.55,0);
-const rightArm=group('right-arm',playerBody,.52,1.55,0);
+const torso=BABYLON.MeshBuilder.CreateLathe('shirt',{shape:[[0,.92],[.29,.93],[.32,1.08],[.33,1.28],[.38,1.5],[.35,1.62],[.22,1.69],[0,1.71]].map(p=>new BABYLON.Vector3(p[0],p[1],0)),tessellation:28,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);
+torso.parent=playerBody;torso.material=mats.shirt;torso.scaling.z=.7;torso.receiveShadows=true;
+addSphere('hips',.6,0,.9,0,mats.shorts,playerBody,20).scaling.set(1.05,.6,.75);
+addCylinder('neck',.19,.16,0,1.72,-.02,mats.skin,playerBody,16);
+for(let i=0;i<4;i++)addSphere('button',.055,0,1.52-i*.14,-.262+i*.008,mats.white,playerBody,8);
+for(const x of [-.12,.12])addSphere('lapel',.18,x,1.63,-.2,mats.shirtDark,playerBody,10).scaling.set(1.1,.45,.6);
+const leftArm=group('left-arm',playerBody,-.43,1.55,0);
+const rightArm=group('right-arm',playerBody,.43,1.55,0);
 for(const arm of [leftArm,rightArm]){
- addCylinder('sleeve',.19,.3,0,-.12,0,mats.shirt,arm,12);
- addCylinder('arm',.14,.42,0,-.43,0,mats.skin,arm,12);
- addSphere('hand',.2,0,-.7,0,mats.skin,arm,12);
+ addSphere('shoulder',.23,0,-.02,0,mats.shirt,arm,14);
+ addCapsule('sleeve',.1,.33,0,-.13,0,mats.shirt,arm);
+ const elbow=group('elbow',arm,0,-.31,0);elbows.push(elbow);
+ addSphere('elbow-ball',.15,0,0,0,mats.skin,elbow,10);
+ addCapsule('forearm',.07,.34,0,-.14,0,mats.skin,elbow);
+ addSphere('hand',.18,0,-.34,0,mats.skin,elbow,14);
 }
+// estelas al acelerar
+const streakMat=unlitMat('streak','#fff3a0',.75);
+const streaks=Array.from({length:14},(_,i)=>{
+ const m=addBox('streak',.035,.035,1.1,0,0,0,streakMat,null);
+ m.off={x:(i%2?1:-1)*(.4+(i*37%10)/20),y:.25+(i*53%17)/10,z:(i*29%14)/14};
+ m.setEnabled(false);
+ return m;
+});
 addSphere('head',.58,0,1.95,-.05,mats.skin,playerBody,24);
 // cara: se ve al celebrar en la meta
 const hair=mat('hair','#3b2416'),iris=mat('iris','#4a2a14');
@@ -430,7 +450,8 @@ for(const x of [-.15,.15]){
 }
 addBox('goggle-bridge',.1,.035,.035,0,2.325,-.19,mats.metal,playerBody);
 const playerShadow=addCylinder('player-shadow',1.15,.025,0,.02,0,mats.shadow,null,32);
-const playerParts={root:playerRoot,body:playerBody,leftLeg,rightLeg,leftArm,rightArm};
+const playerParts={root:playerRoot,body:playerBody,leftLeg,rightLeg,leftArm,rightArm,knees,elbows};
+let landT=0;
 registerShadows(playerRoot);
 let state='menu',score=0,lives=3,timeLeft=LEVEL_TIME,distance=0,slowT=0,stomachT=0,boostT=0,celebrateT=0;
 let items=[],obstacles=[],particles=[],nextItemAt=ITEM_SPACING,nextObstacleAt=OBSTACLE_SPACING;
@@ -707,7 +728,7 @@ function update(dt){
   player.y+=player.vy*dt;
   if(player.y<=0){
    player.y=0;player.vy=0;
-   if(previousY>0&&previousVy<0)burst(player.x,.08,0,mats.floorB,6);
+   if(previousY>0&&previousVy<0){landT=.18;burst(player.x,.08,0,mats.floorB,10);}
   }
  }
  while(distance>=nextItemAt&&distance<LEVEL_DISTANCE-55){spawnItem();nextItemAt+=ITEM_SPACING;}
@@ -742,24 +763,47 @@ function update(dt){
  else if(timeLeft<=0||lives<=0)finishLevel(false);
 }
 function updatePlayer(dt){
- const bob=player.y>0?0:Math.abs(Math.sin(player.run))*.045;
- const swing=player.y>0?0:Math.sin(player.run)*.45;
- playerParts.body.position.y=bob;
- playerParts.leftLeg.rotation.x=swing;
- playerParts.rightLeg.rotation.x=-swing;
- playerParts.leftArm.rotation.x=-swing*.7;
- playerParts.rightArm.rotation.x=swing*.7;
- playerParts.root.position.set(player.x,player.y,0);
- playerParts.root.rotation.z=stomachT>0?Math.sin(player.run*.5)*.08:0;
+ const P=playerParts,[kl,kr]=P.knees,[el,er]=P.elbows,air=player.y>0;
+ const run=Math.sin(player.run),ease=Math.min(1,dt*18);
+ const to=(node,axis,v)=>{node.rotation[axis]+=(v-node.rotation[axis])*ease;};
+ landT=Math.max(0,landT-dt);
+ P.root.position.set(player.x,player.y,0);
+ P.root.rotation.y=0;
  if(state==='celebrate'||(state==='over'&&finished)){
-  const t=performance.now()/1000;
-  playerParts.root.rotation.y=Math.PI;
-  playerParts.root.position.y=Math.abs(Math.sin(t*6))*.45;
-  playerParts.leftArm.rotation.z=-2.6;playerParts.rightArm.rotation.z=2.6;
-  playerParts.leftArm.rotation.x=playerParts.rightArm.rotation.x=0;
-  playerParts.leftLeg.rotation.x=playerParts.rightLeg.rotation.x=0;
+  const t=performance.now()/1000,hop=Math.abs(Math.sin(t*6));
+  P.root.rotation.y=Math.PI;P.root.rotation.z=0;P.root.position.y=hop*.45;
+  P.body.position.y=0;P.body.rotation.x=0;P.body.scaling.set(1,1,1);
+  to(P.leftArm,'z',-2.5);to(P.rightArm,'z',2.5);to(P.leftArm,'x',0);to(P.rightArm,'x',0);
+  to(el,'x',.3+Math.sin(t*12)*.3);to(er,'x',.3-Math.sin(t*12)*.3);
+  to(P.leftLeg,'x',0);to(P.rightLeg,'x',0);to(kl,'x',-(1-hop)*.5);to(kr,'x',-(1-hop)*.5);
  }else{
-  playerParts.leftArm.rotation.z=playerParts.rightArm.rotation.z=0;
+  // inclinacion al cambiar de carril
+  const lean=Math.max(-.38,Math.min(.38,-(LANES[player.lane]-player.x)*.22));
+  to(P.root,'z',lean+(stomachT>0?Math.sin(player.run*.5)*.08:0));
+  to(P.body,'x',air?-.08:boostT>0?-.24:-.11);
+  P.body.position.y=air?0:Math.abs(Math.cos(player.run))*.07;
+  const squash=landT>0?Math.sin(landT/.18*Math.PI)*.16:0;
+  const stretch=air?Math.min(.1,Math.max(0,player.vy)*.015):0;
+  P.body.scaling.set(1+squash*.6-stretch*.5,1-squash+stretch,1+squash*.6-stretch*.5);
+  to(P.leftArm,'z',air?-1.1:-.12);to(P.rightArm,'z',air?1.1:.12);
+  if(air){
+   to(P.leftLeg,'x',1.1);to(kl,'x',-1.6);to(P.rightLeg,'x',-.35);to(kr,'x',-1.1);
+   to(P.leftArm,'x',-.4);to(P.rightArm,'x',.9);to(el,'x',.7);to(er,'x',.7);
+  }else{
+   P.leftLeg.rotation.x=run*.85;P.rightLeg.rotation.x=-run*.85;
+   kl.rotation.x=-(.15+Math.max(0,-Math.cos(player.run))*1.5);
+   kr.rotation.x=-(.15+Math.max(0,Math.cos(player.run))*1.5);
+   P.leftArm.rotation.x=-run*.8;P.rightArm.rotation.x=run*.8;
+   to(el,'x',1.25);to(er,'x',1.25);
+  }
+ }
+ const fast=state==='play'&&boostT>0;
+ for(const m of streaks){
+  m.setEnabled(fast);
+  if(!fast)continue;
+  m.off.z=(m.off.z+dt*2.6)%1;
+  m.position.set(player.x+m.off.x,player.y+m.off.y,-1+m.off.z*4.5);
+  m.scaling.z=Math.sin(m.off.z*Math.PI)+.1;
  }
  playerShadow.position.x=player.x;
  const shadowScale=Math.max(.55,1-player.y*.25);
