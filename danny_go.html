@@ -173,7 +173,7 @@ const mats={
  floorA:mat('floor-a','#ffffff',1,.82),floorB:mat('floor-b','#eadfc4',1,.82),line:mat('line','#ffffff',1,.6),
  shelf:mat('shelf','#ffffff',1,.78),shelfDark:mat('shelf-dark','#6a402a',1,.8),wall:mat('wall','#ffffff',1,.85),
  ceiling:unlitMat('ceiling','#d9eef5'),light:unlitMat('light','#fff7c0'),skin:mat('skin','#f0c8a0'),
- shirt:mat('shirt','#2a9df4'),pants:mat('pants','#2457c5'),cap:mat('cap','#7a4b2a'),
+ shirt:mat('shirt','#35c8c3'),shirtDark:mat('shirt-dark','#219e9c'),shorts:mat('shorts','#2bb5b1'),shoe:mat('shoe','#35c8c3'),hair:mat('hair','#b98a5a'),
  dark:mat('dark','#222222'),brown:mat('brown','#6a4a2a'),white:mat('white','#ffffff'),
  green:mat('green','#43aa38'),red:mat('red','#e63946'),pink:mat('pink','#f72585'),
  chocolate:mat('chocolate','#7f4f24'),cardboard:mat('cardboard','#c98b4b'),metal:mat('metal','#b8c4cc',1,.32,.72),
@@ -305,27 +305,46 @@ const playerBody=group('body',playerRoot,0,0,0);
 const leftLeg=group('left-leg',playerBody,-.22,.75,0);
 const rightLeg=group('right-leg',playerBody,.22,.75,0);
 for(const leg of [leftLeg,rightLeg]){
- addBox('pants',.28,.65,.3,0,-.3,0,mats.pants,leg);
- addBox('shoe',.32,.16,.48,0,-.67,-.08,mats.brown,leg);
+ addBox('shorts',.32,.38,.34,0,-.18,0,mats.shorts,leg);
+ addBox('leg',.22,.34,.24,0,-.48,0,mats.skin,leg);
+ addBox('shoe',.34,.16,.5,0,-.65,-.08,mats.shoe,leg);
+ addBox('sole',.36,.04,.52,0,-.73,-.08,mats.white,leg);
+ addBox('heel',.28,.1,.03,0,-.64,.18,mats.white,leg);
 }
 addBox('shirt',.85,.8,.48,0,1.25,0,mats.shirt,playerBody);
+addBox('shirt-back-yoke',.68,.12,.025,0,1.52,.255,mats.shirtDark,playerBody);
+addBox('collar',.42,.08,.08,0,1.68,.18,mats.shirtDark,playerBody);
+for(const x of [-.24,.24]){
+ addBox('suspender',.07,.7,.035,x,1.34,.27,mats.dark,playerBody);
+ addBox('shoulder-strap',.07,.08,.5,x,1.68,0,mats.dark,playerBody);
+}
+addBox('suspender-cross',.5,.07,.035,0,1.12,.27,mats.dark,playerBody);
 const leftArm=group('left-arm',playerBody,-.52,1.55,0);
 const rightArm=group('right-arm',playerBody,.52,1.55,0);
 for(const arm of [leftArm,rightArm]){
- addCylinder('arm',.16,.65,0,-.3,0,mats.skin,arm);
- addSphere('hand',.2,0,-.66,0,mats.skin,arm,12);
+ addCylinder('sleeve',.19,.3,0,-.12,0,mats.shirt,arm,12);
+ addCylinder('arm',.14,.42,0,-.43,0,mats.skin,arm,12);
+ addSphere('hand',.2,0,-.7,0,mats.skin,arm,12);
 }
 addSphere('head',.58,0,1.95,0,mats.skin,playerBody,24);
-const cap=addSphere('cap',.62,0,2.14,.03,mats.cap,playerBody,24);
-cap.scaling.y=.65;
-addBox('cap-brim',.5,.07,.25,0,2.04,-.28,mats.cap,playerBody);
+const hairCap=addSphere('hair-cap',.62,0,2.08,.08,mats.hair,playerBody,24);
+hairCap.scaling.set(1.02,.72,1.02);
+const hairBack=addSphere('hair-back',.58,0,1.78,.25,mats.hair,playerBody,20);
+hairBack.scaling.set(.95,1.35,.45);
+for(const x of [-.29,.29]){
+ const lock=addSphere('hair-side',.22,x,1.72,.12,mats.hair,playerBody,12);
+ lock.scaling.set(.65,1.8,.65);
+}
+for(const x of [-.18,0,.18])addBox('hair-strand',.08,.42,.06,x,1.58,.39,mats.hair,playerBody);
 const goggles=BABYLON.MeshBuilder.CreateTorus('goggles',{diameter:.56,thickness:.055,tessellation:24},scene);
 goggles.parent=playerBody;
-goggles.position.set(0,2.02,0);
+goggles.position.set(0,2.32,-.03);
+goggles.rotation.x=Math.PI/2;
 goggles.material=mats.dark;
 goggles.receiveShadows=true;
-addSphere('goggle-left',.16,-.14,2.02,-.28,mats.dark,playerBody,12);
-addSphere('goggle-right',.16,.14,2.02,-.28,mats.dark,playerBody,12);
+addSphere('goggle-left',.16,-.14,2.29,-.24,mats.dark,playerBody,12);
+addSphere('goggle-right',.16,.14,2.29,-.24,mats.dark,playerBody,12);
+addBox('goggle-strap',.5,.06,.04,0,2.25,.28,mats.dark,playerBody);
 const playerShadow=addCylinder('player-shadow',1.15,.025,0,.02,0,mats.shadow,null,32);
 const playerParts={root:playerRoot,body:playerBody,leftLeg,rightLeg,leftArm,rightArm};
 registerShadows(playerRoot);
