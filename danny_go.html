@@ -34,6 +34,9 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #feedback.show{animation:feedback-pop .8s ease-out}
 @keyframes feedback-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}75%{opacity:1;transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(.9)}}
 #over-emoji{font-size:64px}
+#fs-button{position:fixed;right:12px;top:72px;z-index:7;width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.65);background:rgba(0,0,0,.5);color:#fff;font-size:24px;line-height:1}
+.overlay{overflow-y:auto}.overlay .card{margin:auto}
+@media(max-height:500px){.overlay{padding:8px}.card{padding:10px 16px}.logo{font-size:28px}.card h1{font-size:18px;margin:4px 0}.card p{font-size:14px;margin:4px 0;line-height:1.3}.primary{margin-top:8px;padding:8px 28px;font-size:18px}#over-emoji{font-size:32px}#over-title{font-size:20px;margin:2px 0 6px}#over-detail{margin-top:6px;min-height:0}}
 #confetti{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden}
 #confetti i{position:absolute;top:-20px;width:9px;height:15px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -58,6 +61,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
  <button class="control-button" id="jump-button" type="button" data-action="jump" aria-label="Saltar">⤴</button>
  <button class="control-button" type="button" data-action="right" aria-label="Derecha">→</button>
 </div>
+<button id="fs-button" type="button" aria-label="Pantalla completa">⛶</button>
 <div id="feedback"></div>
 <div id="confetti"></div>
 <div id="menu" class="overlay">
@@ -803,8 +807,26 @@ for(const button of document.querySelectorAll('[data-action]')){
   else jump();
  });
 }
-document.getElementById('play-button').addEventListener('click',startGame);
-document.getElementById('replay-button').addEventListener('click',startGame);
+// pantalla completa: el navegador solo la permite tras un toque
+const fsButton=document.getElementById('fs-button');
+const root=document.documentElement;
+const requestFs=root.requestFullscreen||root.webkitRequestFullscreen;
+const fsElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function enterFullscreen(){
+ if(!requestFs||fsElement())return;
+ try{const p=requestFs.call(root);if(p&&p.catch)p.catch(()=>{});}catch(e){}
+}
+function toggleFullscreen(){
+ if(!fsElement()){enterFullscreen();return;}
+ (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+}
+if(!requestFs)fsButton.classList.add('hidden');
+fsButton.addEventListener('click',()=>{toggleFullscreen();fsButton.blur();});
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>engine.resize());
+for(const id of ['play-button','replay-button'])document.getElementById(id).addEventListener('click',()=>{
+ if(window.matchMedia('(pointer:coarse)').matches)enterFullscreen();
+ startGame();
+});
 window.addEventListener('keydown',e=>{
  if((state==='menu'||state==='over')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();startGame();return;}
  if(state!=='play')return;
