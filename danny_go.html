@@ -18,6 +18,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:#fff}
 .hud-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 12px 0;padding:10px 12px;background:rgba(0,0,0,.65);border-radius:16px;box-sizing:border-box}
 #lives{font-size:19px;white-space:nowrap}
+#lives .lost{opacity:.25;filter:grayscale(1)}
 #score{display:flex;gap:2px;font-size:17px;flex-wrap:wrap;justify-content:center}
 .score-icon{opacity:.25;filter:grayscale(1)}
 .score-icon.active{opacity:1;filter:none}
@@ -43,7 +44,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 <canvas id="game-canvas"></canvas>
 <div id="hud" class="hidden">
  <div class="hud-top">
-  <div id="lives">❤️❤️❤️</div>
+  <div id="lives">🦷🦷🦷</div>
   <div id="score"></div>
   <div class="timer"><div id="timer-fill"></div></div>
  </div>
@@ -59,7 +60,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
  <div class="card">
   <div class="logo">DANNY GO!</div>
   <h1>🏪 Nivel 1: Supermercado 3D</h1>
-  <p>Recoge <b>🍏</b> y evita <b>🍎 🍬 🍫</b></p>
+  <p>Recoge <b>🍏</b> y evita <b>🍰 🍬 🍫</b><br>El <b>🪥</b> te da un <b>🦷</b> extra</p>
   <p>Desliza para moverte<br>Toca para saltar</p>
   <button class="primary" id="play-button" type="button">JUGAR</button>
  </div>
@@ -249,7 +250,8 @@ function makeSign(text){
  return plane;
 }
 const LANES=[2.2,0,-2.2];
-const LEVEL_DISTANCE=220,BASE_SPEED=10,LEVEL_TIME=35,ITEM_SPACING=14,OBSTACLE_SPACING=22;
+const MAX_LIVES=5;
+const LEVEL_DISTANCE=440,BASE_SPEED=10,LEVEL_TIME=70,ITEM_SPACING=14,OBSTACLE_SPACING=22;
 const floorSegments=[],shelfSegments=[],lightSegments=[];
 const FLOOR_COUNT=16,FLOOR_LENGTH=6,SHELF_COUNT=12,SHELF_LENGTH=8,LIGHT_COUNT=10,LIGHT_LENGTH=10;
 function buildEnvironment(){
@@ -386,7 +388,7 @@ function scoreIcons(value){
  return Array.from({length:10},(_,i)=>'<span class="score-icon '+(i<value?'active':'')+'">🍏</span>').join('');
 }
 function updateHUD(){
- livesEl.textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives);
+ livesEl.innerHTML='🦷'.repeat(lives)+'<span class="lost">🦷</span>'.repeat(Math.max(0,3-lives));
  scoreEl.innerHTML=scoreIcons(score);
  timerFill.style.width=Math.max(0,timeLeft/LEVEL_TIME*100)+'%';
  timerFill.style.background=timeLeft<10?'#ff6050':'#5cd84a';
@@ -401,12 +403,26 @@ function clearEntities(){
 function makeItem(type,lane,z,high=false){
  const g=group('item-'+type,null,LANES[lane],0,z);
  addCylinder('item-shadow',.72,.015,0,.015,0,mats.blob,g,20);
- if(type==='green'||type==='red'){
+ if(type==='green'){
   const y=high?1.25:.55;
-  addSphere('apple',.62,0,y,0,type==='green'?mats.green:mats.red,g,20);
+  addSphere('apple',.62,0,y,0,mats.green,g,20);
   addCylinder('stem',.07,.22,0,y+.38,0,mats.brown,g,8);
   const leaf=addSphere('leaf',.22,.12,y+.43,-.02,mats.green,g,12);
   leaf.scaling.set(1,.35,.55);
+ }else if(type==='cake'){
+  addCylinder('cake-base',.72,.34,0,.42,0,mats.cardboard,g,20);
+  addCylinder('cake-icing',.76,.12,0,.65,0,mats.pink,g,20);
+  addCylinder('cake-filling',.74,.06,0,.43,0,mats.white,g,20);
+  addCylinder('candle',.07,.24,0,.83,0,mats.yellow,g,8);
+  addSphere('flame',.11,0,1.01,0,mats.orange,g,8);
+  for(const x of [-.22,.22])addSphere('cherry',.15,x,.77,0,mats.red,g,10);
+ }else if(type==='brush'){
+  const brush=group('toothbrush',g,0,.75,0);
+  brush.rotation.z=.6;
+  addBox('brush-handle',.13,.85,.09,0,-.12,0,mats.blue,brush);
+  addBox('brush-head',.2,.34,.11,0,.45,0,mats.blue,brush);
+  addBox('brush-bristles',.18,.3,.16,0,.45,.13,mats.white,brush);
+  addSphere('foam',.16,.04,.6,.2,mats.white,brush,8);
  }else if(type==='candy'){
   addSphere('candy',.5,0,.6,0,mats.pink,g,16);
   addBox('wrapper-left',.22,.28,.18,-.36,.6,0,mats.yellow,g);
@@ -435,7 +451,7 @@ function makeObstacle(type,lane,z){
 }
 function spawnItem(forcedType,forcedLane,forcedZ){
  const r=Math.random();
- const type=forcedType||(r<.55?'green':r<.7?'red':r<.85?'candy':'chocolate');
+ const type=forcedType||(r<.52?'green':r<.66?'cake':r<.79?'candy':r<.92?'chocolate':'brush');
  const lane=forcedLane===undefined?Math.floor(Math.random()*3):forcedLane;
  const z=forcedZ===undefined?-45:forcedZ;
  const high=!forcedType&&type==='green'&&Math.random()<.35;
@@ -509,9 +525,14 @@ function moveLane(dir){
 }
 function collectItem(item){
  item.taken=true;
- const particleMat=item.type==='green'?mats.green:mats.red;
- burst(item.group.position.x,.8,item.group.position.z,particleMat,item.type==='green'?10:6);
- if(item.type==='green'){
+ const good=item.type==='green'||item.type==='brush';
+ const particleMat=item.type==='green'?mats.green:item.type==='brush'?mats.blue:mats.red;
+ burst(item.group.position.x,.8,item.group.position.z,particleMat,good?10:6);
+ if(item.type==='brush'){
+  lives=Math.min(MAX_LIVES,lives+1);
+  showFeedback('👏','#ffe060');
+  playApplause();
+ }else if(item.type==='green'){
   score=Math.min(10,score+1);
   showFeedback('🎉','#ffe060');
   playApplause();
@@ -573,7 +594,7 @@ function update(dt){
   item.z+=speed*dt;
   item.group.position.z=item.z;
   item.group.rotation.y+=dt*1.5;
-  const itemY=item.high?1.25:item.type==='candy'?.6:.55;
+  const itemY=item.high?1.25:item.type==='brush'?.75:item.type==='candy'?.6:.55;
   const crossingPlayer=previousZ<=1.1&&item.z>=-1.1;
   const verticalOverlap=itemY>player.y-.25&&itemY<player.y+2.25;
   const canCollect=crossingPlayer&&item.lane===player.lane&&verticalOverlap;
