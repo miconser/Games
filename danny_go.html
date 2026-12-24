@@ -173,7 +173,7 @@ function surfaceTexture(name,base,line,kind='tile'){
 const mats={
  floorA:mat('floor-a','#ffffff',1,.82),floorB:mat('floor-b','#eadfc4',1,.82),line:mat('line','#ffffff',1,.6),
  shelf:mat('shelf','#ffffff',1,.78),shelfDark:mat('shelf-dark','#6a402a',1,.8),wall:mat('wall','#ffffff',1,.85),
- ceiling:unlitMat('ceiling','#d9eef5'),light:unlitMat('light','#fff7c0'),skin:mat('skin','#f0c8a0'),
+ ceiling:unlitMat('ceiling','#ffffff'),light:unlitMat('light','#fff7c0'),skin:mat('skin','#f0c8a0'),
  shirt:mat('shirt','#35c8c3'),shirtDark:mat('shirt-dark','#219e9c'),shorts:mat('shorts','#2bb5b1'),shoe:mat('shoe','#35c8c3'),cap:mat('cap','#6b4226'),
  dark:mat('dark','#222222'),brown:mat('brown','#6a4a2a'),white:mat('white','#ffffff'),
  green:mat('green','#43aa38'),red:mat('red','#e63946'),pink:mat('pink','#f72585'),
@@ -288,8 +288,42 @@ function buildEnvironment(){
   lightSegments.push(g);
  }
  addBox('back-wall',14,5,.3,0,2.5,-70,mats.wall,null);
- addBox('ceiling',14,.15,120,0,5,-35,mats.ceiling,null);
+ const ceiling=addBox('ceiling',14,.15,120,0,5,-35,mats.ceiling,null);
+ glowLayer.addExcludedMesh(ceiling);
+ decorateCeiling();
  makeSign('SUPERMERCADO');
+}
+// placas del techo, vigas, banderines y carteles de pasillo
+function decorateCeiling(){
+ const tiles=surfaceTexture('ceiling-texture','#5f86a0','#3f6178');
+ tiles.uScale=7;tiles.vScale=48;
+ mats.ceiling.diffuseColor=new BABYLON.Color3(0,0,0);
+ mats.ceiling.emissiveColor=new BABYLON.Color3(0,0,0);
+ mats.ceiling.emissiveTexture=tiles;
+ const beam=unlitMat('beam','#2f4a5e');
+ const flags=['#e63946','#ffd60a','#43aa38','#4895ef','#f72585'].map((c,i)=>{const m=unlitMat('flag-'+i,c);m.backFaceCulling=false;return m;});
+ const signs=[['FRUTA','#2f8f3a'],['PASILLO 3','#c8323c'],['BEBIDAS','#2563a8'],['DULCES','#b0368c']];
+ lightSegments.forEach((g,i)=>{
+  addBox('beam',12,.22,.28,0,.08,-LIGHT_LENGTH/2,beam,g);
+  if(i%2===0){
+   for(let f=0;f<13;f++){
+    const x=-3.6+f*.6;
+    const flag=BABYLON.MeshBuilder.CreateDisc('flag',{radius:.22,tessellation:3},scene);
+    flag.parent=g;flag.position.set(x,-.85+.04*x*x,0);flag.rotation.z=-Math.PI/2;
+    flag.material=flags[f%flags.length];
+   }
+  }else{
+   const [text,bg]=signs[(i>>1)%signs.length];
+   const t=new BABYLON.DynamicTexture('aisle-texture-'+i,{width:256,height:96},scene);
+   t.drawText(text,null,62,'bold 40px Arial','#ffffff',bg,true);
+   const m=unlitMat('aisle-'+i,'#000000');
+   m.emissiveTexture=t;
+   const x=(i>>1)%2?2.3:-2.3;
+   const sign=BABYLON.MeshBuilder.CreatePlane('aisle-sign',{width:1.8,height:.68},scene);
+   sign.parent=g;sign.position.set(x,-1.15,0);sign.rotation.y=Math.PI;sign.material=m;
+   for(const dx of [-.7,.7])addBox('sign-wire',.025,.8,.025,x+dx,-.42,0,beam,g);
+  }
+ });
 }
 function resetEnvironment(){
  for(const g of floorSegments)g.position.z=g.homeZ;
@@ -329,21 +363,31 @@ for(const arm of [leftArm,rightArm]){
  addSphere('hand',.2,0,-.7,0,mats.skin,arm,12);
 }
 addSphere('head',.58,0,1.95,0,mats.skin,playerBody,24);
-const cap=addSphere('aviator-cap',.64,0,2.08,.06,mats.cap,playerBody,24);
-cap.scaling.set(1.02,.78,1.02);
-const capBack=addSphere('aviator-cap-back',.56,0,1.93,.22,mats.cap,playerBody,20);
-capBack.scaling.set(.95,.9,.45);
-for(const x of [-.31,.31])addBox('ear-flap',.13,.36,.22,x,1.82,.03,mats.cap,playerBody);
-const goggles=BABYLON.MeshBuilder.CreateTorus('goggles',{diameter:.56,thickness:.055,tessellation:24},scene);
-goggles.parent=playerBody;
-goggles.position.set(0,2.36,-.03);
-goggles.rotation.x=Math.PI/2;
-goggles.material=mats.dark;
-goggles.receiveShadows=true;
-addSphere('goggle-left',.16,-.14,2.32,-.24,mats.dark,playerBody,12);
-addSphere('goggle-right',.16,.14,2.32,-.24,mats.dark,playerBody,12);
-addBox('goggle-strap',.5,.06,.04,0,2.22,.35,mats.dark,playerBody);
-addBox('cap-back-strap',.42,.06,.04,0,1.78,.35,mats.dark,playerBody);
+// gorro de aviador de cuero
+const leather=mat('leather','#8a5228',1,.62),leatherDark=mat('leather-dark','#4e2c14',1,.7),lens=mat('lens','#8fd3ff',1,.15,.3);
+const helmet=addSphere('aviator-cap',.68,0,2.04,.05,leather,playerBody,24);
+helmet.scaling.set(1.03,.94,1);
+function ring(name,diameter,thickness,x,y,z,material,parent){
+ const m=BABYLON.MeshBuilder.CreateTorus(name,{diameter,thickness,tessellation:32},scene);
+ m.parent=parent;m.position.set(x,y,z);m.material=material;return m;
+}
+const seam=ring('cap-seam',.66,.028,0,2.04,.05,leatherDark,playerBody);
+seam.rotation.z=Math.PI/2;seam.scaling.set(.94,1,1);
+ring('goggle-strap',.66,.07,0,2.14,.05,leatherDark,playerBody);
+for(const x of [-.32,.32]){
+ const flap=addSphere('ear-flap',.3,x,1.84,.04,leather,playerBody,16);
+ flap.scaling.set(.45,1.45,.95);
+ addSphere('ear-pad',.17,x*1.2,1.9,.04,leatherDark,playerBody,12).scaling.set(.4,1,1);
+ const chin=addBox('chin-strap',.055,.24,.08,x*.95,1.6,.04,leatherDark,playerBody);
+ chin.rotation.z=x>0?.2:-.2;
+}
+for(const x of [-.15,.15]){
+ const glass=addCylinder('goggle-lens',.2,.07,x,2.325,-.19,lens,playerBody,24);
+ glass.rotation.x=Math.PI/2-.45;
+ const rim=ring('goggle-rim',.22,.055,x,2.325,-.19,mats.metal,playerBody);
+ rim.rotation.x=Math.PI/2-.45;
+}
+addBox('goggle-bridge',.1,.035,.035,0,2.325,-.19,mats.metal,playerBody);
 const playerShadow=addCylinder('player-shadow',1.15,.025,0,.02,0,mats.shadow,null,32);
 const playerParts={root:playerRoot,body:playerBody,leftLeg,rightLeg,leftArm,rightArm};
 registerShadows(playerRoot);
