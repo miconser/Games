@@ -17,6 +17,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<button id="fs" type="button" aria-label="Pantalla completa" style="position:fixed;right:8px;top:80px;z-index:10;width:36px;height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.45);color:#fff;font-size:20px;line-height:1">⛶</button>
 <div id="cine">
  <img class="cover" src="1797206260481.jpg" alt="">
  <div class="shade"></div>
@@ -27,6 +28,20 @@
 </div>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+// pantalla completa: el navegador solo la permite tras un toque
+(()=>{
+ const btn=document.getElementById('fs'),root=document.documentElement;
+ if(!btn||!root)return;
+ const req=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!req){btn.style.display='none';return;}
+ const active=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ const enter=()=>{try{const p=req.call(root);if(p&&p.catch)p.catch(()=>{});}catch(e){}};
+ let auto=matchMedia('(pointer:coarse)').matches;
+ addEventListener('click',e=>{
+  if(e.target===btn){auto=false;if(active())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else enter();btn.blur();}
+  else if(auto){auto=false;if(!active())enter();}
+ });
+})();
 let W,H,dpr;
 let LEVW=3200,VH=360,GRAV=1500;
 
