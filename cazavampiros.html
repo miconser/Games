@@ -292,10 +292,10 @@ function update(dt){
   P.chargeT=0;
  }
  if(P.atk>0)P.atk-=dt;
- P.vy=Math.min(P.vy+GRAV*dt,650);
+ const vy0=P.vy;P.vy=Math.min(vy0+GRAV*dt,650);
  const prevB=P.y+P.h;
  P.x=Math.max(0,Math.min(LEVW-P.w,P.x+P.vx*dt));
- P.y+=P.vy*dt;
+ P.y+=(vy0+P.vy)/2*dt;// media de velocidades: el salto mide lo mismo vaya el movil como vaya
  P.onG=false;
  if(P.vy>=0)for(const p of plats){
   if(P.x+P.w>p[0]&&P.x<p[0]+p[2]&&prevB<=p[1]+0.5&&P.y+P.h>=p[1]){
@@ -1921,7 +1921,7 @@ function drawDeathNew(e){
  ctx.fillStyle=C('#f4efdc');for(let i=0;i<5;i++){ctx.fillRect(-3.6+i*1.6,-8.4,1,1.7);ctx.fillRect(-3.4+i*1.6,-8+jaw,1,1.1);}
  for(const d of [-1,1]){
   shape([[d*0.9,-14.5],[d*5.4,-16.4],[d*5,-12.6],[d*2,-11.6]],ink);
-  ctx.save();ctx.shadowColor='rgb('+glow+')';ctx.shadowBlur=14;ctx.fillStyle=ph3?'#ffb060':'#d8fff0';ctx.beginPath();ctx.arc(d*3.1,-13.8,1.3,0,7);ctx.fill();
+  ctx.save();ctx.fillStyle='rgba('+glow+',0.35)';ctx.beginPath();ctx.arc(d*3.1,-13.8,2.9,0,7);ctx.fill();ctx.fillStyle=ph3?'#ffb060':'#d8fff0';ctx.beginPath();ctx.arc(d*3.1,-13.8,1.3,0,7);ctx.fill();
   ctx.strokeStyle='rgba('+glow+',0.75)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(d*3.6,-14.4);ctx.quadraticCurveTo(d*7,-17,d*(8+Math.sin(T*9+d)),-21);ctx.stroke();ctx.restore();}
  shape([[0,-12.5],[1.1,-10],[-1.1,-10]],ink);
  ctx.strokeStyle=ink;ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(1,-20);ctx.lineTo(2.5,-17.5);ctx.lineTo(1.5,-16);ctx.lineTo(3,-15);ctx.stroke();
@@ -1930,10 +1930,9 @@ function drawDeathNew(e){
  for(const [c,w] of [[ink,4.6],['#6e5230',2.8],['#a8844c',0.8]]){ctx.strokeStyle=C(c);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(1,31);ctx.quadraticCurveTo(-3,10,1,-5);ctx.quadraticCurveTo(3,-20,0,-35);ctx.stroke();}
  const k=(e.scK||1);
  ctx.save();ctx.translate(0,-34);ctx.scale(k,k);
- ctx.shadowColor='rgb('+glow+')';ctx.shadowBlur=12;
  const bg=ctx.createLinearGradient(0,-8,-30,14);bg.addColorStop(0,'#8a90a8');bg.addColorStop(0.5,'#e8f0ff');bg.addColorStop(1,'#7a8098');
  ctx.beginPath();ctx.moveTo(2,-3);ctx.quadraticCurveTo(-24,-14,-34,15);ctx.quadraticCurveTo(-22,-1,-12,3);ctx.lineTo(-9,0);ctx.lineTo(-7,4);ctx.quadraticCurveTo(-3,3,2,3);ctx.closePath();
- ctx.fillStyle=fl?'#fff':bg;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.stroke();ctx.shadowBlur=0;
+ ctx.strokeStyle='rgba('+glow+',0.3)';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle=fl?'#fff':bg;ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.stroke();
  ctx.strokeStyle='rgba('+glow+',0.9)';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(-33,14);ctx.quadraticCurveTo(-22,-2,-12,2);ctx.stroke();
  ctx.fillStyle=C('#e6ddc0');ctx.beginPath();ctx.arc(1,0,4,0,7);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=0.8;ctx.stroke();
  ctx.fillStyle=ink;ctx.fillRect(-1.3,-1.5,1.7,1.7);ctx.fillRect(1.6,-1.5,1.7,1.7);ctx.fillRect(0,2,2,1.6);
